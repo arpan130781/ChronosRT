@@ -42,7 +42,10 @@ Meanwhile, direct invocations of both `/usr/bin/curl` and `/opt/homebrew/opt/cur
 
 ### Anomaly B: RT-Cadmium Platform Limitations on macOS
 - **Original RT-Cadmium (v1 / Mbed OS):** Bound to Mbed OS / ARM hardware timers; **incompatible** with native macOS execution.
-- **Cadmium v2 `dev-rt` (`ChronoClock`):** Compiles on macOS using `std::chrono::steady_clock`, **compatible** for soft real-time / wall-clock-paced experiments (Module L), but macOS user-space scheduling cannot guarantee hard real-time jitter bounds (`maxJitter` throws `CadmiumRTClockException` when the OS preempts the process). ChronosRT explicitly models this limitation rather than making false real-time claims.
+- **Cadmium v2 `dev-rt` (`f7d8409b`, `RealTimeRootCoordinator<ChronoClock<>>`):** Verified empirically in ChronosRT (`devs/runners/rt_cadmium_eval.cpp`): compiles cleanly on `AppleClang 21` (`arm64`) and achieves `6.5 us` median wake jitter (`RTF = 1.000`). However: (1) its header paths diverge (`cadmium/modeling/devs/` vs `cadmium/core/modeling/`), (2) when instantiated without an `InterruptHandler`, `ChronoClock::waitUntil` uses a busy-yield spin (`std::this_thread::yield()`) measured at **`82.20%` CPU core utilization**, and (3) `RealTimeRootCoordinator::simulate()` lacks pause/resume/speed scaling. ChronosRT isolates `dev-rt` in `chronos_rt_cadmium_eval` for empirical benchmarking and implements `ChronosWallClockPacer` (`condition_variable::wait_until`, **`0.14%` host CPU**) on top of pinned `cadmium_v2` `main` (`f0f3ed24`).
+
+### Anomaly C: Java / OpenJFX Native Support
+- Amazon Corretto OpenJDK `11.0.33.1` (`arm64`) pairs cleanly with OpenJFX `17.0.13` (`mac-aarch64` Maven artifacts bundled with native `.dylib`s via `scripts/fetch_javafx.sh`), verified via zero-warning `javac -Xlint:all -Werror`, live socket loopback round-trip (`ChronosJavaClientTest`), and Apple Silicon GUI window startup.
 
 ---
 

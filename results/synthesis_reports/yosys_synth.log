@@ -2677,6 +2677,6 @@ Found and reported 0 problems.
        12   OBUF
         1   VCC
 
-End of script. Logfile hash: afb0c5380c, time: 0.74s, user: 0.43s, system: 0.05s, MEM: 67.00 MB peak
+End of script. Logfile hash: afb0c5380c, time: 0.72s, user: 0.42s, system: 0.05s, MEM: 66.98 MB peak
 Yosys 0.71+220 (git sha1 0717fcbab, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
 Time spent: 33% 1x abc9_exe (0 sec), 10% 14x techmap (0 sec), ...

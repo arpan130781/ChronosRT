@@ -36,6 +36,19 @@ if [ -x "${BUILD_DIR}/experiments/fault_tolerance/chronos_exp_faults" ]; then
     "${BUILD_DIR}/experiments/fault_tolerance/chronos_exp_faults"
 fi
 
+if [ -x "${BUILD_DIR}/devs/chronos_rt_cadmium_eval" ]; then
+    "${BUILD_DIR}/devs/chronos_rt_cadmium_eval" \
+        --output results/raw/e22_rt_cadmium_probe.json --duration 1.0
+fi
+
+if [ -x "${BUILD_DIR}/experiments/realtime/chronos_exp_realtime" ]; then
+    "${BUILD_DIR}/experiments/realtime/chronos_exp_realtime" --output-dir results/raw
+fi
+
+if [ -x "${BUILD_DIR}/experiments/scalability/chronos_exp_scalability" ]; then
+    "${BUILD_DIR}/experiments/scalability/chronos_exp_scalability" --output-dir results/raw
+fi
+
 if [ -f "third_party/oss-cad-suite/environment" ]; then
     # shellcheck disable=SC1091
     source "third_party/oss-cad-suite/environment"
@@ -71,13 +84,17 @@ if [ -x "${PYTHON_BIN}" ]; then
     if [ -f "results/raw/e07_e25_fault_summary.json" ]; then
         "${PYTHON_BIN}" analysis/plotting/plot_phase7_faults.py
     fi
+    if [ -f "results/raw/e23_e24_scalability_summary.json" ]; then
+        "${PYTHON_BIN}" analysis/plotting/plot_phase8_hpc.py
+    fi
     "${PYTHON_BIN}" -m pytest \
         tests/unit/test_phase1_outputs.py \
         tests/unit/test_phase2_outputs.py \
         tests/unit/test_phase4_outputs.py \
         tests/unit/test_phase5_outputs.py \
         tests/unit/test_phase6_outputs.py \
-        tests/unit/test_phase7_outputs.py -v
+        tests/unit/test_phase7_outputs.py \
+        tests/unit/test_phase8_outputs.py -v
 else
     echo "[WARN] .venv not found; skipping Python plotting and schema checks."
 fi

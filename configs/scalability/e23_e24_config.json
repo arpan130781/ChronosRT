@@ -1,0 +1,15 @@
+{
+  "experiment_ids": ["E23", "E24"],
+  "e23_model_counts": [1, 10, 100, 1000, 10000],
+  "e23_log_overhead_counts": [1, 10, 100, 1000],
+  "e23_async_jitter_counts": [1, 10, 100, 500],
+  "e23_horizon_s": 1.0,
+  "e23_trials": 3,
+  "e23_trials_large": 2,
+  "e24_replications": 256,
+  "e24_rep_horizon_s": 30.0,
+  "e24_worker_counts": [1, 2, 4, 8],
+  "e24_trials": 3,
+  "e24_parallel_devs_model_count": 1000,
+  "e24_parallel_devs_horizon_s": 1.0
+}

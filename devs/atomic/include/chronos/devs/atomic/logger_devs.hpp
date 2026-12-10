@@ -18,6 +18,8 @@ namespace chronos::devs {
 struct LoggerDevsState {
     core::SimTimeNs now_ns = 0;
     std::size_t max_records = 500'000U;
+    std::uint64_t total_telemetry_events = 0U;
+    std::uint64_t total_plant_events = 0U;
     std::vector<TelemetryLogMsg> telemetry_records;
     std::vector<PlantTemperatureMsg> plant_records;
 };
@@ -37,7 +39,7 @@ class LoggerDevs : public cadmium::Atomic<LoggerDevsState> {
     cadmium::Port<PlantTemperatureMsg> in_plant_temp;
 
     explicit LoggerDevs(const std::string& id, std::size_t max_records = 500'000U)
-        : cadmium::Atomic<LoggerDevsState>(id, LoggerDevsState{0, max_records, {}, {}}) {
+        : cadmium::Atomic<LoggerDevsState>(id, LoggerDevsState{0, max_records, 0U, 0U, {}, {}}) {
         in_telemetry = addInPort<TelemetryLogMsg>("in_telemetry");
         in_plant_temp = addInPort<PlantTemperatureMsg>("in_plant_temp");
     }
@@ -49,11 +51,13 @@ class LoggerDevs : public cadmium::Atomic<LoggerDevsState> {
     void externalTransition(LoggerDevsState& s, double e) const override {
         s.now_ns += core::seconds_to_ns(std::max(0.0, e));
         for (const auto& t : in_telemetry->getBag()) {
+            ++s.total_telemetry_events;
             if (s.telemetry_records.size() < s.max_records) {
                 s.telemetry_records.push_back(t);
             }
         }
         for (const auto& p : in_plant_temp->getBag()) {
+            ++s.total_plant_events;
             if (s.plant_records.size() < s.max_records) {
                 s.plant_records.push_back(p);
             }

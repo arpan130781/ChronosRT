@@ -126,7 +126,7 @@ Info:     at iteration #17, type ALL: wirelen solved = 1950, spread = 3373, lega
 Info:     at iteration #18, type ALL: wirelen solved = 2002, spread = 3509, legal = 5049; time = 0.02s
 Info:     at iteration #19, type ALL: wirelen solved = 2012, spread = 3406, legal = 4906; time = 0.02s
 Info:     at iteration #20, type ALL: wirelen solved = 2117, spread = 3548, legal = 5167; time = 0.01s
-Info: HeAP Placer Time: 0.39s
+Info: HeAP Placer Time: 0.40s
 Info:   of which solving equations: 0.14s
 Info:   of which spreading cells: 0.02s
 Info:   of which strict legalisation: 0.19s
@@ -137,7 +137,7 @@ Info:   at iteration #5: temp = 0.000000, timing cost = 20, wirelen = 4236
 Info:   at iteration #10: temp = 0.000000, timing cost = 18, wirelen = 4026
 Info:   at iteration #15: temp = 0.000000, timing cost = 17, wirelen = 3898
 Info:   at iteration #19: temp = 0.000000, timing cost = 16, wirelen = 3809 
-Info: SA placement time 0.33s
+Info: SA placement time 0.36s
 
 Info: Max frequency for clock 'u_ce_pwm.clk_sys': 81.79 MHz (PASS at 27.00 MHz)
 
@@ -180,11 +180,11 @@ Info: Routing 3284 arcs.
 Info:            |   (re-)routed arcs  |   delta    | remaining|       time spent     |
 Info:    IterCnt |  w/ripup   wo/ripup |  w/r  wo/r |      arcs| batch(sec) total(sec)|
 Info:       1000 |       58        941 |   58   941 |      2364|       0.33       0.33|
-Info:       2000 |      143       1707 |   85   766 |      1486|       0.25       0.58|
+Info:       2000 |      143       1707 |   85   766 |      1486|       0.26       0.59|
 Info:       3000 |      222       2462 |   79   755 |       622|       0.21       0.80|
-Info:       3630 |      228       3049 |    6   587 |         0|       0.08       0.88|
+Info:       3630 |      228       3049 |    6   587 |         0|       0.08       0.89|
 Info: Routing complete.
-Info: Router1 time 0.88s
+Info: Router1 time 0.89s
 Info: Checksum: 0xb3f1cb77
 
 Info: Critical path report for clock 'u_ce_pwm.clk_sys' (posedge -> posedge):

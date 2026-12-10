@@ -55,6 +55,8 @@ class ThermalPlantDevs : public cadmium::Atomic<ThermalPlantDevsState> {
         out_temperature = addOutPort<PlantTemperatureMsg>("out_temperature");
     }
 
+    [[nodiscard]] const ThermalPlantDevsState& current_state() const noexcept { return state; }
+
     void internalTransition(ThermalPlantDevsState& s) const override {
         if (!s.initial_emit_done) {
             s.initial_emit_done = true;

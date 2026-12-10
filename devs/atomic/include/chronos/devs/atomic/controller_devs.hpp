@@ -29,6 +29,7 @@ struct ControllerDevsConfig {
     models::HysteresisParameters hyst_params{};
     double open_loop_duty = 0.0;
     core::SimTimeNs compute_delay_ns = 0; ///< Optional virtual execution latency
+    core::SimTimeNs deadline_limit_ns = core::ms_to_ns(50);
 };
 
 struct ControllerDevsState {
@@ -50,6 +51,8 @@ struct ControllerDevsState {
     ActiveFaultSet active_freeze_ids{};
     ActiveFaultSet active_hb_suppress_ids{};
     ActiveFaultSet active_dl_miss_ids{};
+    core::SimTimeNs baseline_compute_delay_ns = compute_delay_ns;
+    core::SimTimeNs deadline_limit_ns = core::ms_to_ns(50);
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ControllerDevsState& s) {
@@ -89,6 +92,11 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
                                                          : cfg.pi_params.setpoint_c,
                   {},
                   {},
+                  {},
+                  {},
+                  {},
+                  std::max<core::SimTimeNs>(0LL, cfg.compute_delay_ns),
+                  std::max<core::SimTimeNs>(core::ms_to_ns(1), cfg.deadline_limit_ns),
               }) {
         in_sensor = addInPort<SensorSampleMsg>("in_sensor");
         in_ctrl = addInPort<ExperimentCtrlMsg>("in_ctrl");
@@ -96,6 +104,8 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
         out_command = addOutPort<ControlCommandMsg>("out_command");
         out_heartbeat = addOutPort<HeartbeatMsg>("out_heartbeat");
     }
+
+    [[nodiscard]] const ControllerDevsState& current_state() const noexcept { return state; }
 
     void internalTransition(ControllerDevsState& s) const override {
         if (s.has_pending) {
@@ -136,6 +146,10 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
                 s.active_dl_miss_ids.activate(f.fault_id);
                 s.deadline_miss_fault = s.active_dl_miss_ids.active();
                 break;
+            case FaultAction::ControllerComputeDelayMs:
+                s.compute_delay_ns =
+                    std::max<core::SimTimeNs>(0LL, static_cast<core::SimTimeNs>(std::llround(f.param * 1.0e6)));
+                break;
             case FaultAction::ControllerRestore: {
                 const bool matched = s.active_freeze_ids.contains(f.fault_id) ||
                                      s.active_hb_suppress_ids.contains(f.fault_id) ||
@@ -147,6 +161,9 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
                 s.frozen_fault = s.active_freeze_ids.active();
                 s.suppress_heartbeat_fault = s.active_hb_suppress_ids.active();
                 s.deadline_miss_fault = s.active_dl_miss_ids.active();
+                if (target_id == 0U) {
+                    s.compute_delay_ns = s.baseline_compute_delay_ns;
+                }
                 break;
             }
             default:
@@ -188,7 +205,8 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
             dec.health == models::ControllerHealth::Normal,
         };
         ++s.hb_seq;
-        s.pending_hb = HeartbeatMsg{ready_ns, s.hb_seq, true, !s.deadline_miss_fault};
+        const bool overran = s.deadline_miss_fault || (s.compute_delay_ns > s.deadline_limit_ns);
+        s.pending_hb = HeartbeatMsg{ready_ns, s.hb_seq, true, !overran};
         s.emit_time_ns = ready_ns;
         s.has_pending = true;
     }

@@ -6,6 +6,7 @@
 #include "chronos/devs/atomic/cooling_actuator_devs.hpp"
 #include "chronos/devs/atomic/experiment_controller_devs.hpp"
 #include "chronos/devs/atomic/fault_injector_devs.hpp"
+#include "chronos/devs/atomic/live_control_devs.hpp"
 #include "chronos/devs/atomic/logger_devs.hpp"
 #include "chronos/devs/atomic/safety_supervisor_devs.hpp"
 #include "chronos/devs/atomic/temperature_sensor_devs.hpp"
@@ -38,7 +39,8 @@ class PlantLoopCoupled : public cadmium::Coupled {
                      models::ThermalParameters plant_params,
                      core::SimTimeNs plant_report_period_ns,
                      models::SensorParameters sensor_params,
-                     models::ActuatorParameters actuator_params)
+                     models::ActuatorParameters actuator_params,
+                     const std::string& prefix = {})
         : cadmium::Coupled(id) {
         in_actuator_cmd = addInPort<ActuatorCommandMsg>("in_actuator_cmd");
         in_disturbance = addInPort<ThermalDisturbanceMsg>("in_disturbance");
@@ -46,9 +48,9 @@ class PlantLoopCoupled : public cadmium::Coupled {
         out_sensor_reading = addOutPort<SensorSampleMsg>("out_sensor_reading");
         out_plant_temp = addOutPort<PlantTemperatureMsg>("out_plant_temp");
 
-        plant = addComponent<ThermalPlantDevs>("thermal_plant", plant_params, plant_report_period_ns);
-        sensor = addComponent<TemperatureSensorDevs>("temperature_sensor", sensor_params);
-        actuator = addComponent<CoolingActuatorDevs>("cooling_actuator", actuator_params);
+        plant = addComponent<ThermalPlantDevs>(prefix + "thermal_plant", plant_params, plant_report_period_ns);
+        sensor = addComponent<TemperatureSensorDevs>(prefix + "temperature_sensor", sensor_params);
+        actuator = addComponent<CoolingActuatorDevs>(prefix + "cooling_actuator", actuator_params);
 
         // External Input Couplings (EIC)
         addCoupling(in_actuator_cmd, actuator->in_command);
@@ -82,7 +84,8 @@ class ControlSafetyCoupled : public cadmium::Coupled {
 
     ControlSafetyCoupled(const std::string& id,
                          const ControllerDevsConfig& ctrl_cfg,
-                         const models::SafetyConfig& safety_cfg)
+                         const models::SafetyConfig& safety_cfg,
+                         const std::string& prefix = {})
         : cadmium::Coupled(id) {
         in_sensor = addInPort<SensorSampleMsg>("in_sensor");
         in_ctrl = addInPort<ExperimentCtrlMsg>("in_ctrl");
@@ -91,8 +94,8 @@ class ControlSafetyCoupled : public cadmium::Coupled {
         out_actuator_cmd = addOutPort<ActuatorCommandMsg>("out_actuator_cmd");
         out_telemetry = addOutPort<TelemetryLogMsg>("out_telemetry");
 
-        controller = addComponent<ControllerDevs>("controller", ctrl_cfg);
-        safety = addComponent<SafetySupervisorDevs>("safety_supervisor", safety_cfg);
+        controller = addComponent<ControllerDevs>(prefix + "controller", ctrl_cfg);
+        safety = addComponent<SafetySupervisorDevs>(prefix + "safety_supervisor", safety_cfg);
 
         // EIC
         addCoupling(in_sensor, controller->in_sensor);
@@ -122,6 +125,10 @@ struct ChronosDevsConfig {
     models::SafetyConfig safety_config{};
     std::vector<ScheduledFaultItem> faults{};
     std::vector<ExperimentCtrlMsg> experiment_commands{};
+    std::shared_ptr<LiveCommandMailbox> live_mailbox = nullptr;
+    core::SimTimeNs live_poll_period_ns = core::ms_to_ns(50);
+    std::size_t max_log_records = 500'000U;
+    std::string component_id_prefix{};
 };
 
 /**
@@ -135,21 +142,26 @@ class ChronosDevsSystem : public cadmium::Coupled {
     std::shared_ptr<FaultInjectorDevs> fault_injector;
     std::shared_ptr<ExperimentControllerDevs> experiment_controller;
     std::shared_ptr<LoggerDevs> logger;
+    std::shared_ptr<LiveControlDevs> live_control;
 
     ChronosDevsSystem(const std::string& id, const ChronosDevsConfig& cfg) : cadmium::Coupled(id) {
-        plant_loop = addComponent<PlantLoopCoupled>("plant_loop",
+        const std::string& pfx = cfg.component_id_prefix;
+        plant_loop = addComponent<PlantLoopCoupled>(pfx + "plant_loop",
                                                     cfg.plant_params,
                                                     cfg.sample_period_ns,
                                                     cfg.sensor_params,
-                                                    cfg.actuator_params);
+                                                    cfg.actuator_params,
+                                                    pfx);
         sensor_network = addComponent<CommunicationNetworkDevs<SensorSampleMsg>>(
-            "communication_network", cfg.network_config);
+            pfx + "communication_network", cfg.network_config);
+        auto effective_ctrl_cfg = cfg.controller_config;
+        effective_ctrl_cfg.deadline_limit_ns = core::seconds_to_ns(cfg.safety_config.deadline_limit_s);
         control_safety = addComponent<ControlSafetyCoupled>(
-            "control_safety", cfg.controller_config, cfg.safety_config);
-        fault_injector = addComponent<FaultInjectorDevs>("fault_injector", cfg.faults);
-        experiment_controller =
-            addComponent<ExperimentControllerDevs>("experiment_controller", cfg.experiment_commands);
-        logger = addComponent<LoggerDevs>("logger");
+            pfx + "control_safety", effective_ctrl_cfg, cfg.safety_config, pfx);
+        fault_injector = addComponent<FaultInjectorDevs>(pfx + "fault_injector", cfg.faults);
+        experiment_controller = addComponent<ExperimentControllerDevs>(
+            pfx + "experiment_controller", cfg.experiment_commands);
+        logger = addComponent<LoggerDevs>(pfx + "logger", cfg.max_log_records);
 
         // Primary closed-loop Internal Couplings (IC)
         addCoupling(plant_loop->out_sensor_reading, sensor_network->in_msg);
@@ -167,6 +179,17 @@ class ChronosDevsSystem : public cadmium::Coupled {
         // Passive logging couplings
         addCoupling(control_safety->out_telemetry, logger->in_telemetry);
         addCoupling(plant_loop->out_plant_temp, logger->in_plant_temp);
+
+        if (cfg.live_mailbox != nullptr) {
+            live_control = addComponent<LiveControlDevs>(
+                pfx + "live_control", cfg.live_mailbox, cfg.live_poll_period_ns);
+            addCoupling(live_control->out_sensor_fault, plant_loop->in_sensor_fault);
+            addCoupling(live_control->out_plant_disturbance, plant_loop->in_disturbance);
+            addCoupling(live_control->out_network_fault, sensor_network->in_fault);
+            addCoupling(live_control->out_controller_fault, control_safety->in_controller_fault);
+            addCoupling(live_control->out_safety_fault, control_safety->in_safety_fault);
+            addCoupling(live_control->out_ctrl, control_safety->in_ctrl);
+        }
     }
 };
 

@@ -59,9 +59,11 @@ struct CommunicationNetworkDevsState {
                         NetworkItemLater<MsgT>>
         queue;
     core::SimTimeNs baseline_jitter_ns = cfg.max_jitter_ns;
+    double baseline_drop_prob = cfg.drop_probability;
     ActiveFaultSet active_drop_ids{};
     ActiveFaultParamMap active_extra_delay_ns{};
     ActiveFaultParamMap active_jitter_ns{};
+    ActiveFaultParamMap active_drop_prob{};
 };
 
 template <typename MsgT>
@@ -96,6 +98,10 @@ class CommunicationNetworkDevs : public cadmium::Atomic<CommunicationNetworkDevs
         out_msg = this->template addOutPort<MsgT>("out_msg");
     }
 
+    [[nodiscard]] const CommunicationNetworkDevsState<MsgT>& current_state() const noexcept {
+        return this->state;
+    }
+
     void internalTransition(CommunicationNetworkDevsState<MsgT>& s) const override {
         if (s.queue.empty()) {
             return;
@@ -120,20 +126,25 @@ class CommunicationNetworkDevs : public cadmium::Atomic<CommunicationNetworkDevs
             } else if (f.action == FaultAction::NetworkRestore) {
                 const bool matched = s.active_drop_ids.contains(f.fault_id) ||
                                      s.active_extra_delay_ns.contains(f.fault_id) ||
-                                     s.active_jitter_ns.contains(f.fault_id);
+                                     s.active_jitter_ns.contains(f.fault_id) ||
+                                     s.active_drop_prob.contains(f.fault_id);
                 const std::uint32_t target_id = matched ? f.fault_id : 0U;
                 s.active_drop_ids.deactivate(target_id);
                 s.active_extra_delay_ns.remove(target_id);
                 s.active_jitter_ns.remove(target_id);
+                s.active_drop_prob.remove(target_id);
             } else if (f.action == FaultAction::NetworkExtraDelayNs) {
                 s.active_extra_delay_ns.set(f.fault_id, std::max(0.0, f.param));
             } else if (f.action == FaultAction::NetworkJitterNs) {
                 s.active_jitter_ns.set(f.fault_id, std::max(0.0, f.param));
+            } else if (f.action == FaultAction::NetworkDropProb) {
+                s.active_drop_prob.set(f.fault_id, std::clamp(f.param, 0.0, 1.0));
             }
             s.drop_all_fault = s.active_drop_ids.active();
             s.extra_delay_ns = static_cast<core::SimTimeNs>(std::llround(s.active_extra_delay_ns.sum()));
             s.cfg.max_jitter_ns = static_cast<core::SimTimeNs>(
                 std::llround(s.active_jitter_ns.max_or(static_cast<double>(s.baseline_jitter_ns))));
+            s.cfg.drop_probability = std::clamp(s.active_drop_prob.max_or(s.baseline_drop_prob), 0.0, 1.0);
         }
 
         std::uniform_real_distribution<double> u01(0.0, 1.0);

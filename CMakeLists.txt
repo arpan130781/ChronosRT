@@ -17,6 +17,7 @@ option(CHRONOS_STRICT_WARNINGS "Enable strict compiler warning flags" ON)
 option(CHRONOS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(CHRONOS_ENABLE_SANITIZERS "Enable ASan and UBSan on supported compilers" OFF)
 option(CHRONOS_BUILD_TESTS "Build automated test targets" ON)
+option(CHRONOS_EVAL_RT_CADMIUM "Fetch and evaluate RT-Cadmium dev-rt branch" ON)
 
 add_library(chronos_project_options INTERFACE)
 target_compile_features(chronos_project_options INTERFACE cxx_std_17)
@@ -119,6 +120,17 @@ if(OpenMP_CXX_FOUND)
     target_link_libraries(chronos_cadmium_v2 INTERFACE OpenMP::OpenMP_CXX)
 endif()
 
+if(CHRONOS_EVAL_RT_CADMIUM)
+    FetchContent_Declare(
+        cadmium_dev_rt
+        URL https://github.com/SimulationEverywhere/cadmium_v2/archive/f7d8409b8c8afb9e8d1a021cbe08501d84cc6e3b.tar.gz
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_SUBDIR cmake_disabled_unused
+    )
+    FetchContent_MakeAvailable(cadmium_dev_rt)
+    set(CHRONOS_CADMIUM_DEV_RT_INCLUDE_DIR "${cadmium_dev_rt_SOURCE_DIR}/include")
+endif()
+
 add_subdirectory(devs)
 add_subdirectory(fault_injection)
 add_subdirectory(cosimulation)
@@ -126,6 +138,9 @@ if(CHRONOS_HAS_VERILATOR)
     add_subdirectory(experiments/cosimulation)
 endif()
 add_subdirectory(experiments/fault_tolerance)
+add_subdirectory(experiments/realtime)
+add_subdirectory(experiments/scalability)
+add_subdirectory(visualization/server)
 
 if(CHRONOS_BUILD_TESTS)
     find_package(Catch2 3 QUIET)

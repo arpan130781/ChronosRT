@@ -27,8 +27,8 @@
 | **FR-09** | `fpga/synthesis/`, `fpga/constraints/` | `yosys` + `nextpnr-himbaechel` + `gowin_pack` report check | `N/A (Build/STA)` |
 | **FR-10** | `cosimulation/` | `integration_verilator_cosim` + `equivalence_tests` | `E20`, `E21` |
 | **FR-11** | `fault_injection/` | `integration_fault_scenarios` | `E07`–`E10`, `E14`–`E19`, `E25` |
-| **FR-12** | `experiments/`, `analysis/` | `scripts/run_experiments.sh` + Python schema validator | `E01`–`E25` |
-| **FR-13** | `visualization/javafx` | TCP protocol mock/integration test + headless non-GUI CI | `N/A (GUI Demo)` |
-| **FR-14** | `realtime/wall_clock`, `experiments/scalability` | `benchmark_scalability`, `test_wall_clock_pacer` | `E22`, `E23`, `E24` |
-| **SR-01..05** | `models/safety_reference`, `fpga/rtl/` | Fault-priority & recovery tests in C++ & cocotb | `E15`–`E20`, `E25` |
-| **NFR-01..06** | Build / CI / Scripts | `.github/workflows/ci.yml` (`macos-latest` + `ubuntu-latest`) | `All` |
+| **FR-12** | `experiments/`, `analysis/` | `scripts/run_experiments.sh` + `pytest` (`18/18` passed) | `E01`–`E25` |
+| **FR-13** | `visualization/server`, `visualization/javafx` | `test_live_server` (loopback TCP), `ChronosJavaClientTest` (`JAVA_LIVE_TCP_ROUNDTRIP_PASS`), native GUI startup check | Live TCP / Interactive Dashboard |
+| **FR-14** | `realtime/wall_clock`, `experiments/scalability` | `test_wall_clock`, `test_scalability`, `chronos_rt_cadmium_eval` | `E22`, `E23`, `E24` |
+| **SR-01..05** | `models/safety_reference`, `fpga/rtl/` | Fault-priority & recovery tests in C++ & cocotb (`13/13` passed) | `E15`–`E20`, `E25` |
+| **NFR-01..06** | Build / CI / Scripts | `.github/workflows/ci.yml` + `ctest` (`53/53` `dev` & `asan`) | `All` |

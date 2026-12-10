@@ -109,3 +109,34 @@ target_link_libraries(test_fault_injection
         Catch2::Catch2WithMain
 )
 catch_discover_tests(test_fault_injection)
+
+add_executable(test_wall_clock
+    test_wall_clock.cpp
+)
+target_link_libraries(test_wall_clock
+    PRIVATE
+        chronos_devs
+        chronos_realtime
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_wall_clock)
+
+add_executable(test_live_server
+    test_live_server.cpp
+)
+target_link_libraries(test_live_server
+    PRIVATE
+        chronos_vis_server
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_live_server)
+
+add_executable(test_scalability
+    test_scalability.cpp
+)
+target_link_libraries(test_scalability
+    PRIVATE
+        chronos_devs
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_scalability)
