@@ -2,7 +2,7 @@
 
 **A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control**
 
-> **Current Phase:** Phase 0 — Research, Planning, Architecture Specification, and Environment Verification
+> **Current Phase:** Phase 1 Complete (Modules B & A Verified, E01/E02 Completed) — Next: Phase 2 (Module C Control & Sensors)
 > **Platform Target:** Apple Silicon macOS (`arm64`) with reproducible Linux/CI fallback
 > **Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, RTL Co-Simulation); no physical hardware required or claimed.
 

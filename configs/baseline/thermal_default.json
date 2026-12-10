@@ -1,0 +1,12 @@
+{
+  "experiment": "Phase 1 Thermal Plant Baseline",
+  "ambient_temp_c": 25.0,
+  "initial_temp_c": 25.0,
+  "setpoint_c": 35.0,
+  "thermal_resistance_k_w": 0.5,
+  "thermal_capacitance_j_k": 200.0,
+  "nominal_heat_power_w": 60.0,
+  "max_cooling_power_w": 100.0,
+  "warning_threshold_c": 45.0,
+  "critical_threshold_c": 55.0
+}

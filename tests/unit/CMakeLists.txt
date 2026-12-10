@@ -15,3 +15,23 @@ else()
 endif()
 
 add_test(NAME phase0_environment COMMAND test_phase0_environment)
+
+add_executable(test_thermal_plant
+    test_thermal_plant.cpp
+)
+target_link_libraries(test_thermal_plant
+    PRIVATE
+        chronos_thermal_plant
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_thermal_plant)
+
+add_executable(test_event_engine
+    test_event_engine.cpp
+)
+target_link_libraries(test_event_engine
+    PRIVATE
+        chronos_core
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_event_engine)

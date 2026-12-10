@@ -54,8 +54,19 @@ if(CHRONOS_ENABLE_SANITIZERS)
     endif()
 endif()
 
-# Optional pre-installed dependencies detected at configure time (Phase 0 probes)
+# Optional pre-installed dependencies detected at configure time
 find_package(nlohmann_json QUIET)
+if(NOT nlohmann_json_FOUND)
+    include(FetchContent)
+    set(FETCHCONTENT_BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/_deps"
+        CACHE PATH "Shared FetchContent cache across presets")
+    FetchContent_Declare(
+        nlohmann_json
+        URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(nlohmann_json)
+endif()
 find_package(Boost CONFIG QUIET)
 find_package(Eigen3 QUIET)
 find_package(fmt QUIET)
@@ -77,8 +88,26 @@ message(STATUS "  Eigen3            : ${Eigen3_FOUND}")
 message(STATUS "  fmt               : ${fmt_FOUND}")
 message(STATUS "  OpenMP (C++)      : ${OpenMP_CXX_FOUND}")
 
+add_subdirectory(core)
+add_subdirectory(models/thermal_plant)
+add_subdirectory(experiments/thermal)
+
 if(CHRONOS_BUILD_TESTS)
+    find_package(Catch2 3 QUIET)
+    if(NOT Catch2_FOUND)
+        include(FetchContent)
+        set(FETCHCONTENT_BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/_deps"
+            CACHE PATH "Shared FetchContent cache across presets")
+        FetchContent_Declare(
+            Catch2
+            URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.16.1.tar.gz
+            DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        )
+        FetchContent_MakeAvailable(Catch2)
+        list(APPEND CMAKE_MODULE_PATH "${catch2_SOURCE_DIR}/extras")
+    endif()
     include(CTest)
+    include(Catch)
     enable_testing()
     add_subdirectory(tests/unit)
 endif()
