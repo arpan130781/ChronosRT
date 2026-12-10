@@ -2,7 +2,7 @@
 
 **A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control**
 
-> **Current Phase:** Phase 4 Complete (Virtual RT Scheduling & CAN/SPI/UART Networks Verified, E09–E14 Completed) — Next: Phase 5 (FPGA RTL, Verification & Synthesis)
+> **Current Phase:** Phase 5 Complete (12 Synthesizable SV RTL Modules, Cocotb + Verilator SVA Verification & Tang Nano 9K Synthesis/STA at `60.91 MHz` $F_{\max}$, E16–E18) — Next: Phase 6 (C++/Verilator Co-Simulation)
 > **Platform Target:** Apple Silicon macOS (`arm64`) with reproducible Linux/CI fallback
 > **Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, RTL Co-Simulation); no physical hardware required or claimed.
 

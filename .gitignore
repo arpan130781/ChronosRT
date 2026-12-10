@@ -48,3 +48,6 @@ results/raw/*
 !results/raw/.gitkeep
 results/waveforms/*
 !results/waveforms/.gitkeep
+results/synthesis_reports/*.fs
+results/synthesis_reports/top_tangnano9k.json
+results/synthesis_reports/top_tangnano9k_pnr.json

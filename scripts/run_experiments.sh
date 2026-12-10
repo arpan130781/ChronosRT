@@ -28,6 +28,22 @@ mkdir -p results/raw results/plots
 "${BUILD_DIR}/experiments/communication/chronos_exp_network" \
     --output-dir results/raw
 
+if [ -f "third_party/oss-cad-suite/environment" ]; then
+    # shellcheck disable=SC1091
+    source "third_party/oss-cad-suite/environment"
+fi
+
+if command -v verilator >/dev/null 2>&1 && command -v yosys >/dev/null 2>&1 && command -v nextpnr-himbaechel >/dev/null 2>&1; then
+    RTL_PYTHON="python3"
+    if [ -x "third_party/oss-cad-suite/bin/tabbypy3" ]; then
+        RTL_PYTHON="third_party/oss-cad-suite/bin/tabbypy3"
+    elif [ -x "${PYTHON_BIN}" ]; then
+        RTL_PYTHON="${PYTHON_BIN}"
+    fi
+    "${RTL_PYTHON}" fpga/testbench/run_rtl_tests.py
+    bash fpga/synthesis/run_fpga_flow.sh
+fi
+
 if [ -x "${PYTHON_BIN}" ]; then
     "${PYTHON_BIN}" analysis/plotting/plot_phase1_thermal.py \
         --raw-dir results/raw \
@@ -38,10 +54,14 @@ if [ -x "${PYTHON_BIN}" ]; then
     "${PYTHON_BIN}" analysis/plotting/plot_phase4_rt_network.py \
         --raw-dir results/raw \
         --plots-dir results/plots
+    if [ -f "results/waveforms/e16_watchdog.vcd" ]; then
+        "${PYTHON_BIN}" analysis/plotting/plot_phase5_fpga.py
+    fi
     "${PYTHON_BIN}" -m pytest \
         tests/unit/test_phase1_outputs.py \
         tests/unit/test_phase2_outputs.py \
-        tests/unit/test_phase4_outputs.py -v
+        tests/unit/test_phase4_outputs.py \
+        tests/unit/test_phase5_outputs.py -v
 else
     echo "[WARN] .venv not found; skipping Python plotting and schema checks."
 fi

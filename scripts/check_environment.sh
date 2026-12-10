@@ -65,6 +65,9 @@ fi
 
 echo ""
 echo "--- FPGA RTL, Synthesis & Verification (Phase 5+) ---"
+if [ -d "third_party/oss-cad-suite/bin" ]; then
+    export PATH="$(pwd)/third_party/oss-cad-suite/bin:$PATH"
+fi
 check_cmd verilator --version || true
 check_cmd yosys -V || true
 check_cmd nextpnr-himbaechel --version || true

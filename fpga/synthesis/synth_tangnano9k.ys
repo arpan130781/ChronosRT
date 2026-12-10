@@ -1,0 +1,19 @@
+# Yosys + slang synthesis script for ChronosRT FPGA Safety Supervisor (Tang Nano 9K / GW1N-9C)
+read_slang \
+    fpga/rtl/reset_sync.sv \
+    fpga/rtl/clock_enable.sv \
+    fpga/rtl/counter.sv \
+    fpga/rtl/pwm.sv \
+    fpga/rtl/watchdog.sv \
+    fpga/rtl/deadline_monitor.sv \
+    fpga/rtl/threshold_comparator.sv \
+    fpga/rtl/fault_latch.sv \
+    fpga/rtl/safety_fsm.sv \
+    fpga/rtl/spi_slave.sv \
+    fpga/rtl/register_bank.sv \
+    fpga/rtl/top.sv \
+    --top top
+
+hierarchy -check -top top
+synth_gowin -top top -family gw1n -json results/synthesis_reports/top_tangnano9k.json
+stat

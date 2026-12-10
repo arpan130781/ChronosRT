@@ -47,15 +47,15 @@ Schedule calibrated for systematic single-engineer progression (~20 weeks notion
 | **Phase 1** | Modules B & A (Thermal Plant + Educational DES) | Analytical vs. numerical thermal error $< 10^{-4}\,\text{K}$; DES unit tests (tie-break, cancellation, zero-time guard) pass; E01/E02 plots generated | **Completed** |
 | **Phase 2** | Module C (Open-loop, Hysteresis, PI Control) | PI tuning report, anti-windup & stale-sensor safety verified (E03–E06, Plots 3–8) | **Completed** |
 | **Phase 3** | Module D (Cadmium v2 Formal DEVS System) | All 9 atomic + hierarchical coupled models match Phase 1–2 traces deterministically | **Completed** |
-| **Phase 4** | Modules E & F-Core (Virtual RT Scheduler + Network) | RMS/EDF/RTA match Liu & Layland / Joseph & Pandya predictions; CAN/SPI latency models verified (E09–E14, Plots 9–14) | **Completed (Current)** |
-| **Phase 5** | Modules G, H, I (FPGA RTL, Verification, Synthesis) | All 12 SV modules pass Verilator + cocotb scoreboards; Yosys + nextpnr-himbaechel complete for `GW1NR-LV9QN88PC6/I5` | Pending |
+| **Phase 4** | Modules E & F-Core (Virtual RT Scheduler + Network) | RMS/EDF/RTA match Liu & Layland / Joseph & Pandya predictions; CAN/SPI latency models verified (E09–E14, Plots 9–14) | **Completed** |
+| **Phase 5** | Modules G, H, I (FPGA RTL, Verification, Synthesis) | All 12 SV modules pass Verilator + cocotb scoreboards; Yosys + nextpnr-himbaechel complete for `GW1NR-LV9QN88PC6/I5` (E16–E18, Plots 16–18) | **Completed (Current)** |
 | **Phase 6** | Module J (C++/Verilator Co-Simulation) | Cycle-accurate & hybrid modes execute; abstract vs. RTL observable equivalence verified (E20–E21) | Pending |
 | **Phase 7** | Module K (Fault Injection & Core Experiments) | E01–E21 & E25 automated, reproducible CSV/JSON outputs + publication plots generated | Pending |
 | **Phase 8** | Modules L, M, N (Wall-Clock RT, JavaFX, HPC Scaling) | E22–E24 benchmarked; JavaFX dashboard streams live local TCP telemetry; full research report finalized | Pending |
 
 ---
 
-## 4. Living Progress Tracker (Phase 1 Baseline)
+## 4. Living Progress Tracker
 
 - **Completed Tasks:**
   - **Phase 0:** Verified macOS 27.2.1 Apple Silicon M2 environment, `SimulationEverywhere/cadmium_v2` branches, CMake/Ninja/Clang+libomp build, and architecture documentation.
@@ -63,5 +63,6 @@ Schedule calibrated for systematic single-engineer progression (~20 weeks notion
   - **Phase 2:** Implemented **Module C** (`TemperatureSensor`, `CoolingActuator`, `OpenLoopController`, `HysteresisController`, `PIController` with pole-placement tuning, conditional anti-windup, EMA filtering, and invalid/stale sensor fallbacks), passed 21/21 Catch2/CTest checks (`dev` & `asan`) + 6/6 pytest schema checks, and executed **E03–E06** generating Plots 3–8.
   - **Phase 3:** Pinned `SimulationEverywhere/cadmium_v2` (`f0f3ed248f4f847b819a0e07e5865136b1d23cc9`), implemented **Level 4 `SafetySupervisorRef`** (`models/safety_reference/`), all **9 formal PDEVS atomic models**, and **3 hierarchical coupled levels** (`PlantLoopCoupled`, `ControlSafetyCoupled`, `ChronosDevsSystem`), verifying `< 1e-11 °C` equivalence to Phase 2, deterministic stochastic replay, confluent transitions, hierarchical/flattened/OpenMP `ParallelRootCoordinator` agreement, and **30/30** Catch2/CTest passes across `dev` and `asan`.
   - **Phase 4:** Implemented **Module E** (`VirtualCpuScheduler` for RMS, EDF, context-switch overhead, Priority Inversion vs. Priority Inheritance Protocol, and `ResponseTimeAnalyzer` for Joseph & Pandya exact RTA) and **Module F-Core** (`VirtualCanBus` with Davis et al. 2007 WCRT, `VirtualSpiBus`, `VirtualUartChannel`), passed **39/39** Catch2/CTest checks (`dev` & `asan`) + **8/8** pytest output checks, and completed **E09–E14** generating Plots 9–14.
-- **Pending Immediate Next Task:** Install native `oss-cad-suite-darwin-arm64` (Verilator, Yosys + Slang, `nextpnr-himbaechel`, Apicula, cocotb, Surfer) per `docs/toolchain_compatibility.md` and proceed to **Phase 5: Modules G, H & I (Synthesizable SystemVerilog Safety Supervisor, Automated RTL Verification & Gowin FPGA Synthesis/STA)**.
-- **Current Blockers:** Homebrew API `curl` shim returns SSL error 60 on this host (resolved for Python/C++ via `.venv` and CMake `FetchContent`; Phase 5 FPGA tools will use OSS CAD Suite binary tarball).
+  - **Phase 5:** Installed native `oss-cad-suite-darwin-arm64` (`2026-12-09`), authored **Module G** (`12` synthesizable SystemVerilog RTL modules in `fpga/rtl/`), **Module H** (`safety_sva.sv`, `safety_golden.py`, `12` cocotb+Verilator 5.055 suites `13/13` passing, VCD waveform suite `E16–E18`, Plots 16–18), and **Module I** (Tang Nano 9K `GW1NR-LV9QN88PC6/I5` synthesis, PnR, STA achieving `60.91 MHz` post-route $F_{\max}$ / `+20.62 ns` slack vs. `27 MHz` constraint, and `top_tangnano9k.fs` generation).
+- **Pending Immediate Next Task:** Proceed to **Phase 6: Module J (Verilator C++ / Cadmium DEVS Co-Simulation Adapter, Cycle-Accurate & Hybrid Execution Modes, and Abstract-vs-RTL Observable Equivalence E20–E21)**.
+- **Current Blockers:** Homebrew API `curl` shim returns SSL error 60 on this host (resolved cleanly for Python/C++/FPGA via `.venv`, CMake `FetchContent`, and `/usr/bin/curl` OSS CAD Suite tarball).

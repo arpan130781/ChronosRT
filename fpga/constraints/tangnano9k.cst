@@ -1,0 +1,57 @@
+// Physical pin constraints for Sipeed Tang Nano 9K (Gowin GW1NR-LV9QN88PC6/I5, QFN88)
+// Verified against Tang Nano 9K board schematic and QFN88 bank voltage rails:
+//   - Pin 52: 27 MHz onboard oscillator (3.3V Bank)
+//   - Pin 4:  User button S1 active-low reset (1.8V Bank)
+//   - Pins 10,11,13,14,15,16: Onboard LEDs (1.8V Bank)
+//   - Pins 25..30, 33..35: User GPIO header (3.3V Bank 2)
+
+IO_LOC "clk_sys" 52;
+IO_PORT "clk_sys" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
+IO_LOC "rst_n_async" 4;
+IO_PORT "rst_n_async" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+IO_LOC "spi_cs_n_i" 25;
+IO_PORT "spi_cs_n_i" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+IO_LOC "spi_sclk_i" 26;
+IO_PORT "spi_sclk_i" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
+IO_LOC "spi_mosi_i" 27;
+IO_PORT "spi_mosi_i" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
+IO_LOC "spi_miso_o" 28;
+IO_PORT "spi_miso_o" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC "pwm_o" 29;
+IO_PORT "pwm_o" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC "safety_state_o[0]" 10;
+IO_PORT "safety_state_o[0]" IO_TYPE=LVCMOS18 DRIVE=8;
+
+IO_LOC "safety_state_o[1]" 11;
+IO_PORT "safety_state_o[1]" IO_TYPE=LVCMOS18 DRIVE=8;
+
+IO_LOC "override_active_o" 13;
+IO_PORT "override_active_o" IO_TYPE=LVCMOS18 DRIVE=8;
+
+IO_LOC "fault_flags_o[0]" 14;
+IO_PORT "fault_flags_o[0]" IO_TYPE=LVCMOS18 DRIVE=8;
+
+IO_LOC "fault_flags_o[1]" 15;
+IO_PORT "fault_flags_o[1]" IO_TYPE=LVCMOS18 DRIVE=8;
+
+IO_LOC "fault_flags_o[2]" 16;
+IO_PORT "fault_flags_o[2]" IO_TYPE=LVCMOS18 DRIVE=8;
+
+IO_LOC "fault_flags_o[3]" 30;
+IO_PORT "fault_flags_o[3]" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC "fault_flags_o[4]" 33;
+IO_PORT "fault_flags_o[4]" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC "fault_flags_o[5]" 34;
+IO_PORT "fault_flags_o[5]" IO_TYPE=LVCMOS33 DRIVE=8;
+
+IO_LOC "fault_flags_o[6]" 35;
+IO_PORT "fault_flags_o[6]" IO_TYPE=LVCMOS33 DRIVE=8;
