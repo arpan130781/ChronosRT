@@ -67,3 +67,23 @@ target_link_libraries(test_devs_system
         Catch2::Catch2WithMain
 )
 catch_discover_tests(test_devs_system)
+
+add_executable(test_realtime_scheduler
+    test_realtime_scheduler.cpp
+)
+target_link_libraries(test_realtime_scheduler
+    PRIVATE
+        chronos_realtime
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_realtime_scheduler)
+
+add_executable(test_network_models
+    test_network_models.cpp
+)
+target_link_libraries(test_network_models
+    PRIVATE
+        chronos_network
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_network_models)
