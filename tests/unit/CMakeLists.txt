@@ -99,3 +99,13 @@ if(CHRONOS_HAS_VERILATOR)
     )
     catch_discover_tests(test_cosimulation)
 endif()
+
+add_executable(test_fault_injection
+    test_fault_injection.cpp
+)
+target_link_libraries(test_fault_injection
+    PRIVATE
+        chronos_fault_injection
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_fault_injection)

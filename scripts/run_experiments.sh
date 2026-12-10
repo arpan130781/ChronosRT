@@ -32,6 +32,10 @@ if [ -x "${BUILD_DIR}/experiments/cosimulation/chronos_exp_cosimulation" ]; then
     "${BUILD_DIR}/experiments/cosimulation/chronos_exp_cosimulation"
 fi
 
+if [ -x "${BUILD_DIR}/experiments/fault_tolerance/chronos_exp_faults" ]; then
+    "${BUILD_DIR}/experiments/fault_tolerance/chronos_exp_faults"
+fi
+
 if [ -f "third_party/oss-cad-suite/environment" ]; then
     # shellcheck disable=SC1091
     source "third_party/oss-cad-suite/environment"
@@ -64,12 +68,16 @@ if [ -x "${PYTHON_BIN}" ]; then
     if [ -f "results/raw/e20_e21_cosim_summary.json" ]; then
         "${PYTHON_BIN}" analysis/plotting/plot_phase6_cosim.py
     fi
+    if [ -f "results/raw/e07_e25_fault_summary.json" ]; then
+        "${PYTHON_BIN}" analysis/plotting/plot_phase7_faults.py
+    fi
     "${PYTHON_BIN}" -m pytest \
         tests/unit/test_phase1_outputs.py \
         tests/unit/test_phase2_outputs.py \
         tests/unit/test_phase4_outputs.py \
         tests/unit/test_phase5_outputs.py \
-        tests/unit/test_phase6_outputs.py -v
+        tests/unit/test_phase6_outputs.py \
+        tests/unit/test_phase7_outputs.py -v
 else
     echo "[WARN] .venv not found; skipping Python plotting and schema checks."
 fi

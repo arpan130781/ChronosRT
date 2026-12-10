@@ -1,0 +1,30 @@
+{
+  "experiment_id": "E07",
+  "description": "Sensor disconnection fault (0x8000 sentinel) triggering immediate SENSOR_INVALID FAIL_SAFE override and post-repair recovery.",
+  "duration_s": 70.0,
+  "sample_period_s": 0.05,
+  "setpoint_c": 35.0,
+  "ambient_c": 25.0,
+  "nominal_heat_w": 60.0,
+  "watchdog_timeout_s": 0.250,
+  "deadline_limit_s": 0.050,
+  "faults": [
+    {
+      "id": 701,
+      "name": "sensor_open_circuit",
+      "type": "SensorDisconnect",
+      "activation_s": 35.0,
+      "duration_s": 10.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.15,
+      "seed": 7001,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 2,
+        "max_detection_latency_s": 0.10,
+        "expect_recovery": true
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 #define CHRONOS_DEVS_ATOMIC_SAFETY_SUPERVISOR_HPP
 
 #include "chronos/core/simulation_clock.hpp"
+#include "chronos/devs/fault_tracker.hpp"
 #include "chronos/devs/messages.hpp"
 #include "chronos/models/safety_supervisor_ref.hpp"
 
@@ -27,6 +28,7 @@ struct SafetySupervisorDevsState {
     bool sw_fault_active = false;
     bool pending_emit = false;
     models::SafetyStatus last_status{};
+    ActiveFaultSet active_sw_fault_ids{};
 
     [[nodiscard]] models::SafetyInputs make_inputs(core::SimTimeNs t_ns,
                                                    bool hb_kick = false,
@@ -131,11 +133,22 @@ class SafetySupervisorDevs : public cadmium::Atomic<SafetySupervisorDevsState> {
                 continue;
             }
             if (f.action == FaultAction::SafetySwFault) {
-                s.sw_fault_active = (f.param >= 0.5);
+                if (f.param >= 0.5) {
+                    s.active_sw_fault_ids.activate(f.fault_id);
+                } else {
+                    s.active_sw_fault_ids.deactivate(f.fault_id);
+                }
+                s.sw_fault_active = s.active_sw_fault_ids.active();
             } else if (f.action == FaultAction::SafetyClearFaults) {
-                s.sw_fault_active = false;
+                if (f.fault_id == 0U) {
+                    s.active_sw_fault_ids.clear();
+                } else {
+                    s.active_sw_fault_ids.deactivate(f.fault_id);
+                }
+                s.sw_fault_active = s.active_sw_fault_ids.active();
                 clr_faults = true;
             } else if (f.action == FaultAction::SafetySoftReset) {
+                s.active_sw_fault_ids.clear();
                 s.sw_fault_active = false;
                 s_reset = true;
             }

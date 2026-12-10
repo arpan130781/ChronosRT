@@ -2,6 +2,7 @@
 #define CHRONOS_DEVS_ATOMIC_COMMUNICATION_NETWORK_HPP
 
 #include "chronos/core/simulation_clock.hpp"
+#include "chronos/devs/fault_tracker.hpp"
 #include "chronos/devs/messages.hpp"
 
 #include <cadmium/core/modeling/atomic.hpp>
@@ -57,6 +58,10 @@ struct CommunicationNetworkDevsState {
                         std::vector<NetworkQueuedItem<MsgT>>,
                         NetworkItemLater<MsgT>>
         queue;
+    core::SimTimeNs baseline_jitter_ns = cfg.max_jitter_ns;
+    ActiveFaultSet active_drop_ids{};
+    ActiveFaultParamMap active_extra_delay_ns{};
+    ActiveFaultParamMap active_jitter_ns{};
 };
 
 template <typename MsgT>
@@ -111,13 +116,24 @@ class CommunicationNetworkDevs : public cadmium::Atomic<CommunicationNetworkDevs
                 continue;
             }
             if (f.action == FaultAction::NetworkDropAll) {
-                s.drop_all_fault = true;
+                s.active_drop_ids.activate(f.fault_id);
             } else if (f.action == FaultAction::NetworkRestore) {
-                s.drop_all_fault = false;
-                s.extra_delay_ns = 0;
+                const bool matched = s.active_drop_ids.contains(f.fault_id) ||
+                                     s.active_extra_delay_ns.contains(f.fault_id) ||
+                                     s.active_jitter_ns.contains(f.fault_id);
+                const std::uint32_t target_id = matched ? f.fault_id : 0U;
+                s.active_drop_ids.deactivate(target_id);
+                s.active_extra_delay_ns.remove(target_id);
+                s.active_jitter_ns.remove(target_id);
             } else if (f.action == FaultAction::NetworkExtraDelayNs) {
-                s.extra_delay_ns = std::max<core::SimTimeNs>(0LL, static_cast<core::SimTimeNs>(f.param));
+                s.active_extra_delay_ns.set(f.fault_id, std::max(0.0, f.param));
+            } else if (f.action == FaultAction::NetworkJitterNs) {
+                s.active_jitter_ns.set(f.fault_id, std::max(0.0, f.param));
             }
+            s.drop_all_fault = s.active_drop_ids.active();
+            s.extra_delay_ns = static_cast<core::SimTimeNs>(std::llround(s.active_extra_delay_ns.sum()));
+            s.cfg.max_jitter_ns = static_cast<core::SimTimeNs>(
+                std::llround(s.active_jitter_ns.max_or(static_cast<double>(s.baseline_jitter_ns))));
         }
 
         std::uniform_real_distribution<double> u01(0.0, 1.0);

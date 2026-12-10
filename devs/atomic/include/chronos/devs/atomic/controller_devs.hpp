@@ -2,6 +2,7 @@
 #define CHRONOS_DEVS_ATOMIC_CONTROLLER_HPP
 
 #include "chronos/core/simulation_clock.hpp"
+#include "chronos/devs/fault_tracker.hpp"
 #include "chronos/devs/messages.hpp"
 #include "chronos/models/controllers.hpp"
 
@@ -41,10 +42,14 @@ struct ControllerDevsState {
     bool has_pending = false;
     bool frozen_fault = false;
     bool suppress_heartbeat_fault = false;
+    bool deadline_miss_fault = false;
     std::uint64_t hb_seq = 0U;
     double active_setpoint_c = 35.0;
     ControlCommandMsg pending_cmd{};
     HeartbeatMsg pending_hb{};
+    ActiveFaultSet active_freeze_ids{};
+    ActiveFaultSet active_hb_suppress_ids{};
+    ActiveFaultSet active_dl_miss_ids{};
 };
 
 inline std::ostream& operator<<(std::ostream& os, const ControllerDevsState& s) {
@@ -75,6 +80,7 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
                   0,
                   std::max<core::SimTimeNs>(0LL, cfg.compute_delay_ns),
                   0,
+                  false,
                   false,
                   false,
                   false,
@@ -119,15 +125,30 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
             }
             switch (f.action) {
             case FaultAction::ControllerFreeze:
-                s.frozen_fault = true;
+                s.active_freeze_ids.activate(f.fault_id);
+                s.frozen_fault = s.active_freeze_ids.active();
                 break;
             case FaultAction::ControllerMissHeartbeat:
-                s.suppress_heartbeat_fault = true;
+                s.active_hb_suppress_ids.activate(f.fault_id);
+                s.suppress_heartbeat_fault = s.active_hb_suppress_ids.active();
                 break;
-            case FaultAction::ControllerRestore:
-                s.frozen_fault = false;
-                s.suppress_heartbeat_fault = false;
+            case FaultAction::ControllerDeadlineMiss:
+                s.active_dl_miss_ids.activate(f.fault_id);
+                s.deadline_miss_fault = s.active_dl_miss_ids.active();
                 break;
+            case FaultAction::ControllerRestore: {
+                const bool matched = s.active_freeze_ids.contains(f.fault_id) ||
+                                     s.active_hb_suppress_ids.contains(f.fault_id) ||
+                                     s.active_dl_miss_ids.contains(f.fault_id);
+                const std::uint32_t target_id = matched ? f.fault_id : 0U;
+                s.active_freeze_ids.deactivate(target_id);
+                s.active_hb_suppress_ids.deactivate(target_id);
+                s.active_dl_miss_ids.deactivate(target_id);
+                s.frozen_fault = s.active_freeze_ids.active();
+                s.suppress_heartbeat_fault = s.active_hb_suppress_ids.active();
+                s.deadline_miss_fault = s.active_dl_miss_ids.active();
+                break;
+            }
             default:
                 break;
             }
@@ -167,7 +188,7 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
             dec.health == models::ControllerHealth::Normal,
         };
         ++s.hb_seq;
-        s.pending_hb = HeartbeatMsg{ready_ns, s.hb_seq, true, true};
+        s.pending_hb = HeartbeatMsg{ready_ns, s.hb_seq, true, !s.deadline_miss_fault};
         s.emit_time_ns = ready_ns;
         s.has_pending = true;
     }

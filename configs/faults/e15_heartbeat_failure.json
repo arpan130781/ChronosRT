@@ -1,0 +1,48 @@
+{
+  "experiment_id": "E15",
+  "description": "Controller missing heartbeat fault (frozen software output under heat load) caught within 250 ms by FPGA/Ref watchdog.",
+  "duration_s": 70.0,
+  "sample_period_s": 0.05,
+  "setpoint_c": 35.0,
+  "ambient_c": 25.0,
+  "nominal_heat_w": 60.0,
+  "watchdog_timeout_s": 0.250,
+  "deadline_limit_s": 0.050,
+  "faults": [
+    {
+      "id": 1501,
+      "name": "mcu_heartbeat_halt",
+      "type": "MissingHeartbeat",
+      "activation_s": 30.0,
+      "duration_s": 12.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.15,
+      "seed": 15001,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 4,
+        "max_detection_latency_s": 0.30,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 1502,
+      "name": "heat_surge_during_wdt_halt",
+      "type": "ThermalDisturbance",
+      "activation_s": 30.0,
+      "duration_s": 12.0,
+      "param": 85.0,
+      "secondary_param": 25.0,
+      "recovery": "AutoRestoreOnly",
+      "clear_guard_s": 0.15,
+      "seed": 15002,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 4,
+        "max_detection_latency_s": 0.30,
+        "expect_recovery": false
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 #define CHRONOS_DEVS_ATOMIC_TEMPERATURE_SENSOR_HPP
 
 #include "chronos/core/simulation_clock.hpp"
+#include "chronos/devs/fault_tracker.hpp"
 #include "chronos/devs/messages.hpp"
 #include "chronos/models/temperature_sensor.hpp"
 
@@ -18,6 +19,10 @@ struct TemperatureSensorDevsState {
     models::TemperatureSensor sensor;
     bool has_pending_output = false;
     std::vector<SensorSampleMsg> pending_samples;
+    ActiveFaultSet active_disconnect_ids{};
+    ActiveFaultSet active_out_of_range_ids{};
+    ActiveFaultSet active_freeze_ids{};
+    ActiveFaultParamMap active_bias_map{};
 };
 
 inline std::ostream& operator<<(std::ostream& os, const TemperatureSensorDevsState& s) {
@@ -55,25 +60,47 @@ class TemperatureSensorDevs : public cadmium::Atomic<TemperatureSensorDevsState>
             if (f.target != FaultTarget::Sensor) {
                 continue;
             }
+            bool refresh_sensor = true;
             switch (f.action) {
-            case FaultAction::SensorHealthy:
-                s.sensor.set_fault_mode(models::SensorFaultMode::Healthy);
-                s.sensor.set_bias_c(0.0);
+            case FaultAction::SensorHealthy: {
+                const bool matched = s.active_disconnect_ids.contains(f.fault_id) ||
+                                     s.active_out_of_range_ids.contains(f.fault_id) ||
+                                     s.active_freeze_ids.contains(f.fault_id) ||
+                                     s.active_bias_map.contains(f.fault_id);
+                const std::uint32_t target_id = matched ? f.fault_id : 0U;
+                s.active_disconnect_ids.deactivate(target_id);
+                s.active_out_of_range_ids.deactivate(target_id);
+                s.active_freeze_ids.deactivate(target_id);
+                s.active_bias_map.remove(target_id);
                 break;
+            }
             case FaultAction::SensorDisconnect:
-                s.sensor.set_fault_mode(models::SensorFaultMode::Disconnected);
+                s.active_disconnect_ids.activate(f.fault_id);
                 break;
             case FaultAction::SensorFreeze:
-                s.sensor.set_fault_mode(models::SensorFaultMode::Frozen);
+                s.active_freeze_ids.activate(f.fault_id);
                 break;
             case FaultAction::SensorOutOfRange:
-                s.sensor.set_fault_mode(models::SensorFaultMode::OutOfRange);
+                s.active_out_of_range_ids.activate(f.fault_id);
                 break;
             case FaultAction::SensorBias:
-                s.sensor.set_bias_c(f.param);
+                s.active_bias_map.set(f.fault_id, f.param);
                 break;
             default:
+                refresh_sensor = false;
                 break;
+            }
+            if (refresh_sensor) {
+                if (s.active_disconnect_ids.active()) {
+                    s.sensor.set_fault_mode(models::SensorFaultMode::Disconnected);
+                } else if (s.active_out_of_range_ids.active()) {
+                    s.sensor.set_fault_mode(models::SensorFaultMode::OutOfRange);
+                } else if (s.active_freeze_ids.active()) {
+                    s.sensor.set_fault_mode(models::SensorFaultMode::Frozen);
+                } else {
+                    s.sensor.set_fault_mode(models::SensorFaultMode::Healthy);
+                }
+                s.sensor.set_bias_c(s.active_bias_map.sum());
             }
         }
 

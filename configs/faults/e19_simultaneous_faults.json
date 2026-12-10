@@ -1,0 +1,98 @@
+{
+  "experiment_id": "E19",
+  "description": "Multiple simultaneous & overlapping faults (mid-run reset, out-of-range sensor, deadline miss, missing heartbeat, thermal disturbance) testing strict safety priority and hold until all causes resolve.",
+  "duration_s": 80.0,
+  "sample_period_s": 0.05,
+  "setpoint_c": 35.0,
+  "ambient_c": 25.0,
+  "nominal_heat_w": 60.0,
+  "watchdog_timeout_s": 0.250,
+  "deadline_limit_s": 0.025,
+  "faults": [
+    {
+      "id": 1901,
+      "name": "mid_run_soft_reset",
+      "type": "ResetDuringOperation",
+      "activation_s": 18.0,
+      "duration_s": 0.0,
+      "param": 0.0,
+      "recovery": "NonePersistent",
+      "seed": 19001,
+      "expected": {
+        "state": "INITIALIZE",
+        "fault_mask": 0,
+        "max_detection_latency_s": 0.10,
+        "expect_recovery": false
+      }
+    },
+    {
+      "id": 1902,
+      "name": "simultaneous_sensor_oor",
+      "type": "SensorInvalidValue",
+      "activation_s": 30.0,
+      "duration_s": 10.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.20,
+      "seed": 19002,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 2,
+        "max_detection_latency_s": 0.10,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 1903,
+      "name": "overlapping_deadline_miss",
+      "type": "ControllerDeadlineMiss",
+      "activation_s": 32.0,
+      "duration_s": 10.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.20,
+      "seed": 19003,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 8,
+        "max_detection_latency_s": 0.15,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 1904,
+      "name": "overlapping_missing_heartbeat",
+      "type": "MissingHeartbeat",
+      "activation_s": 34.0,
+      "duration_s": 11.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.20,
+      "seed": 19004,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 4,
+        "max_detection_latency_s": 0.35,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 1905,
+      "name": "heat_surge_during_multi_fault",
+      "type": "ThermalDisturbance",
+      "activation_s": 31.0,
+      "duration_s": 14.0,
+      "param": 90.0,
+      "secondary_param": 25.0,
+      "recovery": "AutoRestoreOnly",
+      "clear_guard_s": 0.20,
+      "seed": 19005,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 0,
+        "max_detection_latency_s": 0.50,
+        "expect_recovery": true
+      }
+    }
+  ]
+}

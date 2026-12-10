@@ -1,0 +1,48 @@
+{
+  "experiment_id": "E08",
+  "description": "Frozen ADC measurement vs. stale lost-packet sensor failure under increased enclosure heating load.",
+  "duration_s": 70.0,
+  "sample_period_s": 0.05,
+  "setpoint_c": 35.0,
+  "ambient_c": 25.0,
+  "nominal_heat_w": 60.0,
+  "watchdog_timeout_s": 0.250,
+  "deadline_limit_s": 0.050,
+  "faults": [
+    {
+      "id": 801,
+      "name": "frozen_adc_register",
+      "type": "SensorFreeze",
+      "activation_s": 25.0,
+      "duration_s": 12.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.15,
+      "seed": 8001,
+      "expected": {
+        "state": "NORMAL",
+        "fault_mask": 0,
+        "max_detection_latency_s": 1.0,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 802,
+      "name": "heat_surge_during_freeze",
+      "type": "ThermalDisturbance",
+      "activation_s": 25.0,
+      "duration_s": 12.0,
+      "param": 95.0,
+      "secondary_param": 25.0,
+      "recovery": "AutoRestoreOnly",
+      "clear_guard_s": 0.15,
+      "seed": 8002,
+      "expected": {
+        "state": "NORMAL",
+        "fault_mask": 0,
+        "max_detection_latency_s": 1.0,
+        "expect_recovery": false
+      }
+    }
+  ]
+}

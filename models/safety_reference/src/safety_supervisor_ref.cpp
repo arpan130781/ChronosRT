@@ -112,6 +112,7 @@ const SafetyStatus& SafetySupervisorRef::evaluate(const SafetyInputs& inputs) {
     if (config_.deadline_monitor_enabled && task_active_) {
         if ((t - task_start_time_s_) > config_.deadline_limit_s) {
             deadline_missed_now = true;
+            task_active_ = false; // Disarm single-shot timer once overrun fires
         }
     }
     if (inputs.task_done) {
@@ -190,7 +191,8 @@ double SafetySupervisorRef::next_timeout_time_s() const noexcept {
         next_t = std::min(next_t, last_heartbeat_time_s_ + config_.watchdog_timeout_s);
     }
     if (config_.deadline_monitor_enabled && task_active_) {
-        next_t = std::min(next_t, task_start_time_s_ + config_.deadline_limit_s);
+        // Schedule first overdue tick (+1 ms) strictly past deadline_limit_s so evaluation sees > limit
+        next_t = std::min(next_t, task_start_time_s_ + config_.deadline_limit_s + 0.001);
     }
     return next_t;
 }

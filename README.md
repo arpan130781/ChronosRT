@@ -2,7 +2,7 @@
 
 **A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control**
 
-> **Current Phase:** Phase 6 Complete (C++/Verilator DEVS Co-Simulation, Cycle-Accurate 25 MHz & Hybrid 100 kHz Modes, `100.0%` E20/E21 Equivalence, Plots 19/20/25) — Next: Phase 7 (Fault Injection & E25 Regression)
+> **Current Phase:** Phase 7 Complete (Module K Fault Injection Framework, E07/E08/E15/E19/E25 Verified, Plot 15, `47/47` CTest, `13/13` cocotb, `15/15` pytest) — Next: Phase 8 (Wall-Clock RT, JavaFX, HPC Scaling & Research Report)
 > **Platform Target:** Apple Silicon macOS (`arm64`) with reproducible Linux/CI fallback
 > **Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, RTL Co-Simulation); no physical hardware required or claimed.
 
@@ -19,7 +19,7 @@ Target Benchmark Application: A distributed industrial enclosure thermal monitor
 
 ---
 
-## 2. Phase 0 Status & Repository Contents
+## 2. Implemented Core Subsystems & Documentation
 
 Phase 0 delivers the verified architectural specification, feasibility assessment, literature review, requirements traceability plan, and a minimal buildable C++17 CMake scaffold without premature subsystem stubs:
 
@@ -52,6 +52,7 @@ chmod +x scripts/*.sh
 ```bash
 ./scripts/build.sh dev
 ./scripts/run_tests.sh dev
+./scripts/run_experiments.sh dev
 
 # Optional: Sanitizer build (AddressSanitizer + UndefinedBehaviorSanitizer)
 ./scripts/build.sh asan

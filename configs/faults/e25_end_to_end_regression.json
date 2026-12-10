@@ -1,0 +1,103 @@
+{
+  "experiment_id": "E25",
+  "description": "End-to-end ChronosRT integrated system regression campaign exercising sensor bias, communication delay/jitter, CAN packet drops, FPGA SW fault, missing heartbeat, and post-fault closed-loop recovery across Verilator RTL DEVS.",
+  "duration_s": 90.0,
+  "sample_period_s": 0.05,
+  "setpoint_c": 35.0,
+  "ambient_c": 25.0,
+  "nominal_heat_w": 60.0,
+  "watchdog_timeout_s": 0.250,
+  "deadline_limit_s": 0.025,
+  "network_base_delay_ms": 2.0,
+  "network_jitter_ms": 1.0,
+  "network_drop_prob": 0.0,
+  "network_seed": 202625,
+  "faults": [
+    {
+      "id": 2501,
+      "name": "sensor_calibration_bias",
+      "type": "SensorBias",
+      "activation_s": 18.0,
+      "duration_s": 6.0,
+      "param": 1.5,
+      "recovery": "AutoRestoreOnly",
+      "clear_guard_s": 0.15,
+      "seed": 25001,
+      "expected": {
+        "state": "NORMAL",
+        "fault_mask": 0,
+        "max_detection_latency_s": 1.0,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 2502,
+      "name": "can_blackout_triggers_wdt",
+      "type": "CanFrameLoss",
+      "activation_s": 30.0,
+      "duration_s": 6.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.20,
+      "seed": 25002,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 4,
+        "max_detection_latency_s": 0.35,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 2503,
+      "name": "fpga_sw_fault_override",
+      "type": "FpgaSwFault",
+      "activation_s": 48.0,
+      "duration_s": 6.0,
+      "param": 1.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.20,
+      "seed": 25003,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 32,
+        "max_detection_latency_s": 0.10,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 2504,
+      "name": "sensor_disconnect_under_heat_step",
+      "type": "SensorDisconnect",
+      "activation_s": 64.0,
+      "duration_s": 8.0,
+      "param": 0.0,
+      "recovery": "AutoRestoreAndClear",
+      "clear_guard_s": 0.20,
+      "seed": 25004,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 2,
+        "max_detection_latency_s": 0.10,
+        "expect_recovery": true
+      }
+    },
+    {
+      "id": 2505,
+      "name": "concurrent_heat_step_85W",
+      "type": "ThermalDisturbance",
+      "activation_s": 64.0,
+      "duration_s": 8.0,
+      "param": 85.0,
+      "secondary_param": 25.0,
+      "recovery": "AutoRestoreOnly",
+      "clear_guard_s": 0.20,
+      "seed": 25005,
+      "expected": {
+        "state": "FAIL_SAFE",
+        "fault_mask": 2,
+        "max_detection_latency_s": 0.10,
+        "expect_recovery": false
+      }
+    }
+  ]
+}

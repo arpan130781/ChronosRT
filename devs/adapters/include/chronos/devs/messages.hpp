@@ -124,7 +124,9 @@ enum class FaultAction : std::uint8_t {
     ControllerRestore = 10U,
     SafetySwFault = 11U,
     SafetyClearFaults = 12U,
-    SafetySoftReset = 13U
+    SafetySoftReset = 13U,
+    ControllerDeadlineMiss = 14U,
+    NetworkJitterNs = 15U
 };
 
 struct FaultCommandMsg {

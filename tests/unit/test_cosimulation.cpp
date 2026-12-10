@@ -124,7 +124,7 @@ TEST_CASE("Closed-loop Cadmium DEVS simulation with Verilator RTL matches Abstra
             {},
             false},
         devs::ScheduledFaultItem{
-            devs::FaultCommandMsg{core::seconds_to_ns(4.0), 2U, devs::FaultTarget::SafetySupervisor,
+            devs::FaultCommandMsg{core::seconds_to_ns(4.0), 1U, devs::FaultTarget::SafetySupervisor,
                                   devs::FaultAction::SafetyClearFaults, 0.0},
             {},
             false},
