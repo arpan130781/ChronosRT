@@ -1,0 +1,84 @@
+cmake_minimum_required(VERSION 3.19)
+
+project(
+    ChronosRT
+    VERSION 0.1.0
+    DESCRIPTION "DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework"
+    LANGUAGES CXX
+)
+
+# Enforce C++17 across all targets (aligned with Cadmium v2)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(CHRONOS_STRICT_WARNINGS "Enable strict compiler warning flags" ON)
+option(CHRONOS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(CHRONOS_ENABLE_SANITIZERS "Enable ASan and UBSan on supported compilers" OFF)
+option(CHRONOS_BUILD_TESTS "Build automated test targets" ON)
+
+add_library(chronos_project_options INTERFACE)
+target_compile_features(chronos_project_options INTERFACE cxx_std_17)
+
+if(CHRONOS_STRICT_WARNINGS)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(
+            chronos_project_options
+            INTERFACE
+                -Wall
+                -Wextra
+                -Wpedantic
+                -Wconversion
+                -Wsign-conversion
+                -Wshadow
+                -Wnon-virtual-dtor
+                -Wold-style-cast
+        )
+        if(CHRONOS_WARNINGS_AS_ERRORS)
+            target_compile_options(chronos_project_options INTERFACE -Werror)
+        endif()
+    endif()
+endif()
+
+if(CHRONOS_ENABLE_SANITIZERS)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(
+            chronos_project_options
+            INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer
+        )
+        target_link_options(
+            chronos_project_options
+            INTERFACE -fsanitize=address,undefined
+        )
+    endif()
+endif()
+
+# Optional pre-installed dependencies detected at configure time (Phase 0 probes)
+find_package(nlohmann_json QUIET)
+find_package(Boost CONFIG QUIET)
+find_package(Eigen3 QUIET)
+find_package(fmt QUIET)
+
+# On Apple Silicon macOS, Apple Clang pairs with Homebrew libomp for OpenMP support.
+if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND EXISTS "/opt/homebrew/opt/libomp")
+    if(NOT DEFINED OpenMP_ROOT)
+        set(OpenMP_ROOT "/opt/homebrew/opt/libomp")
+    endif()
+endif()
+find_package(OpenMP QUIET)
+
+message(STATUS "ChronosRT CMake configuration:")
+message(STATUS "  Host system       : ${CMAKE_HOST_SYSTEM_NAME} (${CMAKE_HOST_SYSTEM_PROCESSOR})")
+message(STATUS "  C++ compiler      : ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
+message(STATUS "  nlohmann_json     : ${nlohmann_json_FOUND}")
+message(STATUS "  Boost             : ${Boost_FOUND}")
+message(STATUS "  Eigen3            : ${Eigen3_FOUND}")
+message(STATUS "  fmt               : ${fmt_FOUND}")
+message(STATUS "  OpenMP (C++)      : ${OpenMP_CXX_FOUND}")
+
+if(CHRONOS_BUILD_TESTS)
+    include(CTest)
+    enable_testing()
+    add_subdirectory(tests/unit)
+endif()

@@ -1,0 +1,50 @@
+# Build directories
+build/
+cmake-build-*/
+out/
+
+# IDE and OS files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Compiled objects and binaries
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+
+# Verilator / RTL simulation artifacts
+obj_dir/
+*.vcd
+*.fst
+*.ghw
+sim_build/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Python virtual environments
+.venv/
+venv/
+
+# Java / Maven / Gradle artifacts
+visualization/javafx/target/
+visualization/javafx/.gradle/
+visualization/javafx/build/
+*.class
+*.jar
+
+# Third-party checkouts and toolchains
+third_party/
+oss-cad-suite/
+
+# Generated experiment raw outputs (keep tracked summaries separately)
+results/raw/*
+!results/raw/.gitkeep
+results/waveforms/*
+!results/waveforms/.gitkeep

@@ -1,0 +1,66 @@
+# Project Overview, Feasibility Assessment & Roadmap
+
+## 1. Executive Feasibility Assessment
+
+**Conclusion:** **Feasible on Apple Silicon macOS (`arm64`)** for all Core and most Advanced deliverables using 100% free and open-source software, provided two verified platform boundaries are respected:
+
+1. **FPGA & Verification Toolchain Strategy:** While `verilator`, `yosys`, `nextpnr-himbaechel`, `cocotb`, and `gtkwave` are not currently installed on the host `PATH`, YosysHQ distributes a single native Apple Silicon binary bundle (`oss-cad-suite-darwin-arm64`) that includes Verilator, Yosys (+ `yosys-slang` for SystemVerilog), `nextpnr-himbaechel` + Apicula (supporting the Gowin `GW1NR-LV9QN88PC6/I5` Tang Nano 9K target), `iverilog`, `cocotb`, GTKWave, and Surfer. Linux GitHub Actions CI (`ubuntu-latest`) serves as a secondary reproducible verification environment.
+2. **Real-Time & RTOS Execution Boundaries:**
+   - **Cadmium v2 RT Clock (`dev-rt`):** Inspection of `SimulationEverywhere/cadmium_v2` confirms that the `main` branch (`f0f3ed24`) implements virtual-time sequential and OpenMP parallel PDEVS (`RootCoordinator`, `ParallelRootCoordinator`), whereas the `dev-rt` branch (`f7d8409b`) introduces `RealTimeRootCoordinator` and `ChronoClock` (`std::chrono::steady_clock`) explicitly supporting Linux, macOS, and Windows. Because `dev-rt` modifies header paths relative to `main`, ChronosRT treats Cadmium `main` as the pinned deterministic simulation core and isolates host wall-clock pacing behind a dedicated adapter/branch evaluation.
+   - **Hard Real-Time & QEMU/FreeRTOS:** General-purpose macOS is not a hard real-time operating system. Core real-time scheduling experiments (RMS, EDF, priority inversion, response-time analysis) execute deterministically inside our virtual event-driven processor model (Module E). Optional FreeRTOS execution under QEMU (`qemu-system-arm`) is classified strictly as an Advanced extension so it cannot block core research milestones.
+3. **Host Hardware Capacity:** The host machine provides an Apple M2 (8 cores: 4 performance + 4 efficiency) and 8 GiB unified RAM.
+   - **Impact on Module N (Scalability):** 8 GiB RAM is ample for 1 to 1,000 coupled thermal/controller instances (~few KB per model instance), and potentially 10,000 lightweight instances if logging is disabled or buffered, though 10,000 instances with full CSV tracing or Verilator RTL instances would become memory- and I/O-bound. Scalability benchmarks will explicitly measure RSS memory and separate simulation compute cost from logger I/O overhead.
+
+---
+
+## 2. Core vs. Advanced Feature Classification
+
+| Scope Tier | Subsystem / Capability | Rationale |
+|---|---|---|
+| **Core (Must Complete First)** | **Module B:** Analytical & ODE thermal plant | Mathematical ground truth for all downstream validation |
+| **Core** | **Module A:** Educational standalone C++ DES engine | First-principles understanding of event queues & simultaneous ordering |
+| **Core** | **Module C:** Open-loop, Hysteresis, Anti-windup PI controller | Baseline and closed-loop control verification |
+| **Core** | **Module D:** Cadmium v2 formal atomic & coupled DEVS models | Core Carleton ARSLab PDEVS methodology |
+| **Core** | **Module E:** Virtual RTOS scheduler (RMS, EDF, RTA, priority inversion) | Quantitative verification of scheduling theory vs. simulated execution |
+| **Core** | **Module F (Core):** Message-level Virtual CAN, transaction-level SPI/UART | Distributed network delay/jitter/loss impact without premature electrical complexity |
+| **Core** | **Module G:** Synthesizable SystemVerilog FPGA safety supervisor (12 modules) | Actual hardware-description implementation of safety override & monitors |
+| **Core** | **Module H:** Verilator + cocotb automated RTL verification & VCD/FST waveforms | Automated scoreboard, boundary, fault-priority, and regression verification |
+| **Core** | **Module I:** Yosys (`slang`) + `nextpnr-himbaechel` synthesis/PnR/STA (Tang Nano 9K) | Resource, critical-path, and timing-slack metrics |
+| **Core** | **Module J:** Verilator C++/Cadmium co-simulation + abstract-vs-RTL equivalence | Answers the primary research question on model continuity |
+| **Core** | **Module K:** Reproducible Fault Injection framework | Controlled evaluation of sensor, network, CPU, and watchdog faults |
+| **Core** | **Experiments E01–E21, E25 & Core Plots + Research Report** | Evidence-based answers to research questions |
+| **Advanced (Post-Core)** | **Module F (Adv):** Detailed CAN bit-stuffing / bit-level SPI RTL protocol stress | Refinement beyond transaction-level bus latency |
+| **Advanced** | **Module L:** Wall-clock-paced simulation (`ChronoClock` / RT-Cadmium `dev-rt`) | Host pacing, overrun, and synchronization-error characterization (E22) |
+| **Advanced** | **Module M:** JavaFX real-time telemetry & control dashboard (JSON over TCP) | Interactive visualization decoupled from headless simulation core |
+| **Advanced** | **Module N:** 1–10,000 instance scalability + multicore worker pools | Throughput, speedup, and efficiency analysis (E23, E24) |
+| **Advanced** | **Optional Extensions:** FreeRTOS on `qemu-system-arm` (`lm3s6965evb`/`mps2-an385`), SymbiYosys formal assertions | Stretch goals only after core thesis is complete and verified |
+
+---
+
+## 3. Milestone-Based Implementation Roadmap
+
+Schedule calibrated for systematic single-engineer progression (~20 weeks notional, executed incrementally by verified milestones):
+
+| Phase | Target Modules | Key Exit Criteria | Status |
+|---|---|---|---|
+| **Phase 0** | Research, Planning, Environment, Scaffold | 14 deliverables authored, environment verified, CMake/CTest scaffold compiles & passes | **Completed (Current)** |
+| **Phase 1** | Modules B & A (Thermal Plant + Educational DES) | Analytical vs. numerical thermal error $< 10^{-4}\,\text{K}$; DES unit tests (tie-break, cancellation, zero-time guard) pass | Pending |
+| **Phase 2** | Module C (Open-loop, Hysteresis, PI Control) | PI tuning report, anti-windup & stale-sensor safety verified (E01–E06) | Pending |
+| **Phase 3** | Module D (Cadmium v2 Formal DEVS System) | All 9 atomic + hierarchical coupled models match Phase 1–2 traces deterministically | Pending |
+| **Phase 4** | Modules E & F-Core (Virtual RT Scheduler + Network) | RMS/EDF/RTA match Liu & Layland / Joseph & Pandya predictions; CAN/SPI latency models verified (E09–E14) | Pending |
+| **Phase 5** | Modules G, H, I (FPGA RTL, Verification, Synthesis) | All 12 SV modules pass Verilator + cocotb scoreboards; Yosys + nextpnr-himbaechel complete for `GW1NR-LV9QN88PC6/I5` | Pending |
+| **Phase 6** | Module J (C++/Verilator Co-Simulation) | Cycle-accurate & hybrid modes execute; abstract vs. RTL observable equivalence verified (E20–E21) | Pending |
+| **Phase 7** | Module K (Fault Injection & Core Experiments) | E01–E21 & E25 automated, reproducible CSV/JSON outputs + publication plots generated | Pending |
+| **Phase 8** | Modules L, M, N (Wall-Clock RT, JavaFX, HPC Scaling) | E22–E24 benchmarked; JavaFX dashboard streams live local TCP telemetry; full research report finalized | Pending |
+
+---
+
+## 4. Living Progress Tracker (Phase 0 Baseline)
+
+- **Completed Tasks:**
+  - Inspected macOS 27.2.1 Apple Silicon M2 environment and pre-installed packages.
+  - Verified live accessibility and branch architecture of `SimulationEverywhere/cadmium_v2` (`main` and `dev-rt`), `arXiv:2304.07961`, YosysHQ `oss-cad-suite-build`, Verilator, cocotb, and OpenJFX compatibility.
+  - Authored complete Phase 0 architecture, requirements, timing contract, FPGA register map, verification plan, and risk documentation.
+  - Created buildable C++17 CMake + Ninja scaffold with strict warnings, ASan/UBSan preset, environment check script, CI workflow, and host clock smoke test.
+- **Pending Immediate Next Task:** Install OSS CAD Suite (`darwin-arm64`) / Python scientific packages (`pytest`, `scipy`, `pandas`, `matplotlib`, `cocotb`) / Catch2 as needed and begin **Phase 1: Module B (Mathematical Thermal Plant) & Module A (Educational DES Engine)**.
+- **Current Blockers:** Homebrew API `curl` shim returns SSL error 60 on this host (workaround documented via OSS CAD Suite binary tarball, Python `venv`, and CMake `FetchContent` / system headers).
