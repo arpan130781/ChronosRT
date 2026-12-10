@@ -120,6 +120,10 @@ if(OpenMP_CXX_FOUND)
 endif()
 
 add_subdirectory(devs)
+add_subdirectory(cosimulation)
+if(CHRONOS_HAS_VERILATOR)
+    add_subdirectory(experiments/cosimulation)
+endif()
 
 if(CHRONOS_BUILD_TESTS)
     find_package(Catch2 3 QUIET)

@@ -28,6 +28,10 @@ mkdir -p results/raw results/plots
 "${BUILD_DIR}/experiments/communication/chronos_exp_network" \
     --output-dir results/raw
 
+if [ -x "${BUILD_DIR}/experiments/cosimulation/chronos_exp_cosimulation" ]; then
+    "${BUILD_DIR}/experiments/cosimulation/chronos_exp_cosimulation"
+fi
+
 if [ -f "third_party/oss-cad-suite/environment" ]; then
     # shellcheck disable=SC1091
     source "third_party/oss-cad-suite/environment"
@@ -57,11 +61,15 @@ if [ -x "${PYTHON_BIN}" ]; then
     if [ -f "results/waveforms/e16_watchdog.vcd" ]; then
         "${PYTHON_BIN}" analysis/plotting/plot_phase5_fpga.py
     fi
+    if [ -f "results/raw/e20_e21_cosim_summary.json" ]; then
+        "${PYTHON_BIN}" analysis/plotting/plot_phase6_cosim.py
+    fi
     "${PYTHON_BIN}" -m pytest \
         tests/unit/test_phase1_outputs.py \
         tests/unit/test_phase2_outputs.py \
         tests/unit/test_phase4_outputs.py \
-        tests/unit/test_phase5_outputs.py -v
+        tests/unit/test_phase5_outputs.py \
+        tests/unit/test_phase6_outputs.py -v
 else
     echo "[WARN] .venv not found; skipping Python plotting and schema checks."
 fi

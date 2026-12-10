@@ -87,3 +87,15 @@ target_link_libraries(test_network_models
         Catch2::Catch2WithMain
 )
 catch_discover_tests(test_network_models)
+
+if(CHRONOS_HAS_VERILATOR)
+    add_executable(test_cosimulation
+        test_cosimulation.cpp
+    )
+    target_link_libraries(test_cosimulation
+        PRIVATE
+            chronos_cosim
+            Catch2::Catch2WithMain
+    )
+    catch_discover_tests(test_cosimulation)
+endif()

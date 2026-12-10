@@ -53,6 +53,17 @@ Let the FPGA reference clock period be $T_{\text{clk}}$ (configured as an exact 
 |---|---|---|---|
 | **Cycle-Accurate Mode** | Every single `clk_sys` cycle stepped via `Vtop->eval()` | E16, E17, E18, E20, E21, SPI bit-level tests, short fault windows (ms to ~1 s) | Exact 1-to-1 RTL clock cycle accuracy; zero skipped cycles. |
 | **Abstract Behavioural Mode** | Pure event-driven C++/DEVS `SafetySupervisor` | Long 300–1800 s thermal sweeps, 1,000–10,000 node scalability | Zero RTL overhead; verified equivalent on fault traces via E20. |
-| **Documented Hybrid Mode** | Event-driven RTL step: explicit scaled clock enable or Verilator fast-forward ONLY with exact `watchdog`/`pwm` timer equivalence documented | Multi-minute closed-loop co-simulation | Explicitly documented effective tick frequency (e.g., $f_{\text{sim\_clk}} = 100\,\text{kHz}$, $T_{\text{tick}} = 10\,\mu\text{s}$ with scaled watchdog timeout registers, **never** mislabeled as 27 MHz cycle-accurate). |
+| **Documented Hybrid Mode** | Event-driven RTL step: explicit scaled clock enable or Verilator fast-forward ONLY with exact `watchdog`/`pwm` timer equivalence documented | Multi-minute closed-loop co-simulation | Explicitly documented effective virtual RTL clock ($f_{\text{sim\_clk}} = 100\,\text{kHz}$, $T_{\text{sim\_clk}} = 10\,\mu\text{s}$, `TICK_CE_DIV = 100`, **never** mislabeled as 25 MHz cycle-accurate). |
 
 **Strict Invariant:** ChronosRT **never** skips RTL clock cycles silently while labeling a run as "Cycle-Accurate".
+
+---
+
+## 4. Implemented Architecture & E20/E21 Findings (`cosimulation/`)
+
+- **128-Bit Integer Rational Sync (`VirtualTimeSync`):** Computes $\text{cycles}(t_{\text{ns}}) = \lfloor t_{\text{ns}} \cdot f_{\text{clk}} / 10^9 \rfloor$ in `unsigned __int128`, verified drift-free across 1-hour ($9.72 \times 10^{10}$ cycles at 27 MHz) horizons and zero cumulative timing residual across `e21_timing_alignment.csv` ($240\,\text{ns}$ steady 6-cycle MMIO + FSM + PWM latency at 25 MHz).
+- **Zero-Time Cadmium Rounding Guard (`SafetySupervisorRtlDevs`):** Prefers authoritative integer `msg.time_ns` over floating-point accumulated `double e` in Cadmium external transitions to avoid 1 ns backward timestamps across multi-second co-simulations.
+- **Hardware Parallel-FF Sequencing Hazard (E20 Catch):** Issuing `wdt_kick` and `fault_clear` inside one `CMD_CTRL` cycle leaves `wdt_expired_live = 1` when `fault_latch` samples `live_faults_i` on the same clock edge. `VerilatorSafetyBridge::evaluate_at_ns()` cleanly models realistic HAL driver sequencing by writing heartbeat/task completion one cycle prior to `fault_clear`.
+- **Measured Co-Simulation Trade-Offs (Apple M2 Host, `e21_cosim_modes_benchmark.csv`):**
+  - Verilator sustains **`~12.2–12.8 million RTL cycles/sec`** across both `Vtop_cycle` (`25 MHz`) and `Vtop_hybrid` (`100 kHz`).
+  - `Cycle-Accurate MMIO (25 MHz)` executes at **`~0.49–0.51x` real time** (`3.94 s` wall time for `2.00 s` simulated), `Cycle-Accurate SPI Mode-0 (25 MHz)` at **`~0.51x` real time** (including bit-serialized `9.6 us` transactions), `Hybrid RTL DEVS (100 kHz)` at **`~124–128x` real time** (`15.8 ms` for `2.00 s`), and `Abstract DEVS` at **`~7,281–13,180x` real time** (`0.15 ms` for `2.00 s`), all achieving **`100.0%` (`0` mismatch)** observable equivalence in `E20`.

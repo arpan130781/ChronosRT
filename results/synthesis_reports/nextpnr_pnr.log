@@ -115,8 +115,8 @@ Info:     at iteration #6, type ALL: wirelen solved = 1052, spread = 3284, legal
 Info:     at iteration #7, type ALL: wirelen solved = 1130, spread = 3313, legal = 5320; time = 0.02s
 Info:     at iteration #8, type ALL: wirelen solved = 1166, spread = 3135, legal = 5272; time = 0.02s
 Info:     at iteration #9, type ALL: wirelen solved = 1358, spread = 3548, legal = 5305; time = 0.01s
-Info:     at iteration #10, type ALL: wirelen solved = 1395, spread = 3378, legal = 5029; time = 0.04s
-Info:     at iteration #11, type ALL: wirelen solved = 1400, spread = 3904, legal = 5136; time = 0.02s
+Info:     at iteration #10, type ALL: wirelen solved = 1395, spread = 3378, legal = 5029; time = 0.01s
+Info:     at iteration #11, type ALL: wirelen solved = 1400, spread = 3904, legal = 5136; time = 0.01s
 Info:     at iteration #12, type ALL: wirelen solved = 1824, spread = 3480, legal = 4897; time = 0.01s
 Info:     at iteration #13, type ALL: wirelen solved = 1715, spread = 3270, legal = 5078; time = 0.01s
 Info:     at iteration #14, type ALL: wirelen solved = 1820, spread = 3598, legal = 4903; time = 0.01s
@@ -126,10 +126,10 @@ Info:     at iteration #17, type ALL: wirelen solved = 1950, spread = 3373, lega
 Info:     at iteration #18, type ALL: wirelen solved = 2002, spread = 3509, legal = 5049; time = 0.02s
 Info:     at iteration #19, type ALL: wirelen solved = 2012, spread = 3406, legal = 4906; time = 0.02s
 Info:     at iteration #20, type ALL: wirelen solved = 2117, spread = 3548, legal = 5167; time = 0.01s
-Info: HeAP Placer Time: 0.43s
+Info: HeAP Placer Time: 0.40s
 Info:   of which solving equations: 0.15s
 Info:   of which spreading cells: 0.02s
-Info:   of which strict legalisation: 0.21s
+Info:   of which strict legalisation: 0.19s
 
 Info: Running simulated annealing placer for refinement.
 Info:   at iteration #1: temp = 0.000000, timing cost = 34, wirelen = 4819
@@ -179,12 +179,12 @@ Info: Setting up routing queue.
 Info: Routing 3284 arcs.
 Info:            |   (re-)routed arcs  |   delta    | remaining|       time spent     |
 Info:    IterCnt |  w/ripup   wo/ripup |  w/r  wo/r |      arcs| batch(sec) total(sec)|
-Info:       1000 |       58        941 |   58   941 |      2364|       0.33       0.33|
+Info:       1000 |       58        941 |   58   941 |      2364|       0.34       0.34|
 Info:       2000 |      143       1707 |   85   766 |      1486|       0.26       0.59|
-Info:       3000 |      222       2462 |   79   755 |       622|       0.22       0.80|
-Info:       3630 |      228       3049 |    6   587 |         0|       0.08       0.89|
+Info:       3000 |      222       2462 |   79   755 |       622|       0.21       0.81|
+Info:       3630 |      228       3049 |    6   587 |         0|       0.09       0.90|
 Info: Routing complete.
-Info: Router1 time 0.89s
+Info: Router1 time 0.90s
 Info: Checksum: 0xb3f1cb77
 
 Info: Critical path report for clock 'u_ce_pwm.clk_sys' (posedge -> posedge):
