@@ -93,8 +93,29 @@ add_subdirectory(models/thermal_plant)
 add_subdirectory(models/sensors)
 add_subdirectory(models/actuators)
 add_subdirectory(models/controllers)
+add_subdirectory(models/safety_reference)
 add_subdirectory(experiments/thermal)
 add_subdirectory(experiments/control)
+
+# Pin SimulationEverywhere/cadmium_v2 (main branch, header-only PDEVS)
+include(FetchContent)
+set(FETCHCONTENT_BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/_deps"
+    CACHE PATH "Shared FetchContent cache across presets")
+FetchContent_Declare(
+    cadmium_v2
+    URL https://github.com/SimulationEverywhere/cadmium_v2/archive/f0f3ed248f4f847b819a0e07e5865136b1d23cc9.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_SUBDIR cmake_disabled_unused
+)
+FetchContent_MakeAvailable(cadmium_v2)
+add_library(chronos_cadmium_v2 INTERFACE)
+target_include_directories(chronos_cadmium_v2 SYSTEM INTERFACE "${cadmium_v2_SOURCE_DIR}/include")
+target_link_libraries(chronos_cadmium_v2 INTERFACE nlohmann_json::nlohmann_json)
+if(OpenMP_CXX_FOUND)
+    target_link_libraries(chronos_cadmium_v2 INTERFACE OpenMP::OpenMP_CXX)
+endif()
+
+add_subdirectory(devs)
 
 if(CHRONOS_BUILD_TESTS)
     find_package(Catch2 3 QUIET)

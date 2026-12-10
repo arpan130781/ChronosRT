@@ -2,7 +2,7 @@
 
 **A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control**
 
-> **Current Phase:** Phase 2 Complete (Module C Sensors, Actuators, Hysteresis & PI Control Verified, E03–E06 Completed) — Next: Phase 3 (Cadmium v2 DEVS Models)
+> **Current Phase:** Phase 3 Complete (Module D Cadmium v2 Formal PDEVS & Level 4 Safety Reference Verified) — Next: Phase 4 (Virtual RT Scheduling & CAN/SPI Networks)
 > **Platform Target:** Apple Silicon macOS (`arm64`) with reproducible Linux/CI fallback
 > **Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, RTL Co-Simulation); no physical hardware required or claimed.
 
