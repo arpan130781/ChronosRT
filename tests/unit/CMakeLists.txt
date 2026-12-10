@@ -35,3 +35,15 @@ target_link_libraries(test_event_engine
         Catch2::Catch2WithMain
 )
 catch_discover_tests(test_event_engine)
+
+add_executable(test_control_system
+    test_control_system.cpp
+)
+target_link_libraries(test_control_system
+    PRIVATE
+        chronos_thermal_plant
+        chronos_actuators
+        chronos_controllers
+        Catch2::Catch2WithMain
+)
+catch_discover_tests(test_control_system)

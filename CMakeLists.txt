@@ -90,7 +90,11 @@ message(STATUS "  OpenMP (C++)      : ${OpenMP_CXX_FOUND}")
 
 add_subdirectory(core)
 add_subdirectory(models/thermal_plant)
+add_subdirectory(models/sensors)
+add_subdirectory(models/actuators)
+add_subdirectory(models/controllers)
 add_subdirectory(experiments/thermal)
+add_subdirectory(experiments/control)
 
 if(CHRONOS_BUILD_TESTS)
     find_package(Catch2 3 QUIET)

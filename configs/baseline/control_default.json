@@ -1,0 +1,11 @@
+{
+  "experiment": "Phase 2 Control System Baseline",
+  "sample_time_s": 0.02,
+  "setpoint_c": 35.0,
+  "hysteresis_bands_c": [0.5, 1.0, 2.0],
+  "pi_nominal_zeta": 0.85,
+  "pi_nominal_omega_n": 0.08,
+  "sensor_noise_sigma_default_c": 0.05,
+  "quantization_step_c": 0.00390625,
+  "seed": 4242
+}

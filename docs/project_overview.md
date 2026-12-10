@@ -44,8 +44,8 @@ Schedule calibrated for systematic single-engineer progression (~20 weeks notion
 | Phase | Target Modules | Key Exit Criteria | Status |
 |---|---|---|---|
 | **Phase 0** | Research, Planning, Environment, Scaffold | 14 deliverables authored, environment verified, CMake/CTest scaffold compiles & passes | **Completed** |
-| **Phase 1** | Modules B & A (Thermal Plant + Educational DES) | Analytical vs. numerical thermal error $< 10^{-4}\,\text{K}$; DES unit tests (tie-break, cancellation, zero-time guard) pass; E01/E02 plots generated | **Completed (Current)** |
-| **Phase 2** | Module C (Open-loop, Hysteresis, PI Control) | PI tuning report, anti-windup & stale-sensor safety verified (E03–E06) | Pending |
+| **Phase 1** | Modules B & A (Thermal Plant + Educational DES) | Analytical vs. numerical thermal error $< 10^{-4}\,\text{K}$; DES unit tests (tie-break, cancellation, zero-time guard) pass; E01/E02 plots generated | **Completed** |
+| **Phase 2** | Module C (Open-loop, Hysteresis, PI Control) | PI tuning report, anti-windup & stale-sensor safety verified (E03–E06, Plots 3–8) | **Completed (Current)** |
 | **Phase 3** | Module D (Cadmium v2 Formal DEVS System) | All 9 atomic + hierarchical coupled models match Phase 1–2 traces deterministically | Pending |
 | **Phase 4** | Modules E & F-Core (Virtual RT Scheduler + Network) | RMS/EDF/RTA match Liu & Layland / Joseph & Pandya predictions; CAN/SPI latency models verified (E09–E14) | Pending |
 | **Phase 5** | Modules G, H, I (FPGA RTL, Verification, Synthesis) | All 12 SV modules pass Verilator + cocotb scoreboards; Yosys + nextpnr-himbaechel complete for `GW1NR-LV9QN88PC6/I5` | Pending |
@@ -60,5 +60,6 @@ Schedule calibrated for systematic single-engineer progression (~20 weeks notion
 - **Completed Tasks:**
   - **Phase 0:** Verified macOS 27.2.1 Apple Silicon M2 environment, `SimulationEverywhere/cadmium_v2` branches, CMake/Ninja/Clang+libomp build, and architecture documentation.
   - **Phase 1:** Created `.venv` (`numpy`, `scipy`, `pandas`, `matplotlib`, `pytest`), implemented **Module B** (`ThermalPlant` with closed-form exponential, RK4, Forward Euler solvers) and **Module A** (`SimulationClock`, `EventQueue`, `MessageBus`, `EventLogger`, `EventEngine`), passed 15/15 Catch2/CTest tests across `dev` and `asan`, and ran Experiments **E01** & **E02** generating Plots 1 & 2.
-- **Pending Immediate Next Task:** Proceed to **Phase 2: Module C (Temperature Sensor Model, Hysteresis & Anti-Windup PI Control, Systematic Tuning, and Experiments E03–E06)**.
+  - **Phase 2:** Implemented **Module C** (`TemperatureSensor`, `CoolingActuator`, `OpenLoopController`, `HysteresisController`, `PIController` with pole-placement tuning, conditional anti-windup, EMA filtering, and invalid/stale sensor fallbacks), passed 21/21 Catch2/CTest checks (`dev` & `asan`) + 6/6 pytest schema checks, and executed **E03–E06** generating Plots 3–8.
+- **Pending Immediate Next Task:** Proceed to **Phase 3: Module D (Cadmium v2 Integration & Formal Atomic/Coupled PDEVS Models)**.
 - **Current Blockers:** Homebrew API `curl` shim returns SSL error 60 on this host (resolved for Python/C++ via `.venv` and CMake `FetchContent`; Phase 5 FPGA tools will use OSS CAD Suite binary tarball).
