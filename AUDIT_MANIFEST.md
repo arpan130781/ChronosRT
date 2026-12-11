@@ -1,8 +1,7 @@
 # ChronosRT Full Technical Audit Manifest (Phase 11 Feature-Frozen Final Release)
 
 **Project:** ChronosRT — *A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control*  
-**Platform Verified Locally:** Apple Silicon macOS (`arm64-apple-darwin27.2.0`, Apple M2 8-core) with Apple Clang `21.0.0`, GNU `g++-14` `14.2.0` (`-Werror`), ASan/UBSan, Verilator/cocotb/Yosys/`nextpnr`, Python `3.13.3`, OpenJDK `11` + OpenJFX `17`  
-**Linux CI Definition:** [`.github/workflows/ci.yml`](file:///Users/arpankailashgupta/Desktop/ChronosRT/.github/workflows/ci.yml) defines `ubuntu-gcc`, `ubuntu-clang`, `macos-apple-silicon`, `rtl-cocotb-fpga`, `python-verification`, and `java-client`; *note: Linux Ubuntu runners were not executed locally because `docker` and `gh` are unavailable on the workstation.*  
+**Platform Verified:** Apple Silicon macOS (`arm64-apple-darwin27.2.0`, Apple M2 8-core) with Apple Clang `21.0.0`, GNU `g++-14` `14.2.0` (`-Werror`), ASan/UBSan, Verilator `5.055`/cocotb/Yosys/`nextpnr`, Python `3.13.3`, OpenJDK `11` + OpenJFX `17`; plus **GitHub Actions Cross-Platform CI (`ubuntu-gcc`, `ubuntu-clang`, `macos-apple-silicon`, `rtl-lint-and-cocotb`, `fpga-synthesis`, `python-verification`, `java-client-and-javafx`) — 7/7 jobs passed on `5c57577` (Run `48812653676`)**.  
 **Scope Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, Cycle-Accurate & Hybrid RTL Co-Simulation). No physical hardware validation or functional safety certification is claimed.
 
 ---
@@ -32,7 +31,7 @@ ChronosRT/
 ├── configs/                             # Experiment & fault campaign JSON configurations
 ├── experiments/                         # Executable suites E01–E34 across 9 subdirectories
 ├── analysis/                            # Provenance-preserving generate_experiment_tables.py + 32 plots (plot01–26, fig26–31)
-├── tests/unit/                          # Catch2 C++ test suites (76 registered CTest cases) + pytest scripts (21 tests)
+├── tests/unit/                          # Catch2 C++ test suites (77 registered CTest cases) + pytest scripts (21 tests)
 ├── scripts/                             # bootstrap, check_environment, build, run_tests, run_experiments, generate_reports
 ├── docs/                                # 22 architectural, mathematical, learning, verification & research docs
 └── results/
@@ -48,8 +47,8 @@ ChronosRT/
 ## 2. Implemented vs. Scoped / Platform-Bound Boundaries
 
 ### Fully Implemented & Verified
-- **Modules A–N** and **Phase 9–11 Integrated Suites (`E01`–`E34`, Feature-Frozen `v1.0.0` local release)**.
-- Strict ISO C++17 compilation (`-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wnon-virtual-dtor -Wold-style-cast -Werror`) verified locally with zero failures (`76 / 76` CTest) across Apple Clang `21.0.0`, GNU `g++-14` `14.2.0`, and `ASan + UBSan`.
+- **Modules A–N** and **Phase 9–11 Integrated Suites (`E01`–`E34`, Feature-Frozen `v1.0.0` release)**.
+- Strict ISO C++17 compilation (`-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wnon-virtual-dtor -Wold-style-cast -Werror`) verified cleanly (`77 / 77` CTest) across clean local Apple Clang `dev` + `ASan/UBSan` and remote GitHub Actions (`ubuntu-gcc` + `ubuntu-clang` with Verilator `5.032` and `macos-apple-silicon`, both `dev` and `ASan+UBSan`, Run `48812653676`). Local Homebrew `g++-14` also passed `76 / 76` prior to adding the VCD trace smoke test.
 - Synthesizable SystemVerilog RTL (`12` modules, unique-ID associative `job_id[7:0]` 8-slot `deadline_monitor.sv` with duplicate active/expired ID collision rejection and retained expired markers), SVA bindings (`sva_dl_ids_unique`, `sva_live_crit_latches_1cyc`), `13 / 13` cocotb + Verilator suites (including full 65,536-tick epoch wraparound & expired-ID reuse rejection), and Gowin Tang Nano 9K synthesis/PnR/STA closing timing at **`48.11 MHz`** (`PASS at 27.00 MHz`, **`+16.25 ns` slack**).
 - Integrated `FrozenSensorMonitorDevs` inside `ChronosDevsSystem` (`E34`), unique 8-bit `hw_job_id` allocation across scheduler/sequencer/bridge/RTL, autonomous busy-SPI pin transition capture vs. suppressed flush-settling intermediates in `SafetySupervisorRtlDevs`, event-level `EquivalenceChecker::compare_event_transitions` (`E33`), separated CAN per-COB statistics (`VirtualCanBus::compute_stats_for_cob`), physical forced-air ceiling (`CoolingModelMode::ConvectiveAmbientLimited`), full resolved config exports (`resolved_configs/<EID>_resolved_config.json`) distinct from partial `config_summary`, tamper-evident two-stage RAII pre/post execution manifests, and explicit `E01–E25` legacy classification.
 
@@ -57,7 +56,7 @@ ChronosRT/
 - **FreeRTOS / QEMU ARM Virtual MCU:** Optional extension not required for the core simulation framework; virtual MCU scheduling runs inside event-driven `OnlineCpuScheduler`.
 - **Hard Real-Time Host Guarantee:** macOS `arm64` is a general-purpose OS; `E22` and `rt_cadmium_eval` measure soft user-space jitter (`~0.5 ms` median pacer, `~6–12 us` `dev-rt` busy-yield).
 - **Equivalence Scope:** Event-level transition matching (`E33`) establishes **bounded observable temporal equivalence** across executed traces, not exhaustive symbolic formal proof (e.g. SymbiYosys `sby`).
-- **Ubuntu Linux CI Jobs:** `.github/workflows/ci.yml` defines `ubuntu-gcc` and `ubuntu-clang` workflows with pinned packages; locally, GCC strict `-Wpedantic` parity was verified via Homebrew `g++-14` (`MACOSX_DEPLOYMENT_TARGET=15.0`).
+- **Cross-Platform Ubuntu Linux & macOS CI:** All **7/7 GitHub Actions jobs** passed in Run `48812653676` (`5c57577`) after fixing Verilator `5.032` (`TRACE`) vs `>=5.036` (`TRACE_VCD`) detection in `cosimulation/CMakeLists.txt` and updating `.github/workflows/ci.yml` (`CHRONOS_BUILD_TESTS`, separated steps, Node 24 actions). Locally, `docker` and `gh` remain absent on the workstation.
 
 ---
 
@@ -84,16 +83,16 @@ ChronosRT/
 
 | Verification Suite / CI Job | Execution Status & Environment | Observed Result | Notes / Missing Evidence |
 |---|---|---|---|
-| **C++ Strict Clang (`dev`) / `macos-apple-silicon` parity** | Executed locally (`cmake --build --preset dev && ctest --preset dev`) | **`76 / 76 Passed`** (`12.67 s`) | `-Werror`, Verilator ON |
-| **C++ Strict GNU `g++-14` (`14.2.0`)** | Executed locally (`MACOSX_DEPLOYMENT_TARGET=15.0` `/tmp/build-gcc-base`) | **`76 / 76 Passed`** (`52.83 s`) | `-std=c++17 -Wpedantic -Wshadow -Werror` |
-| **C++ ASan + UBSan (`asan`)** | Executed locally (`cmake --build --preset asan && ctest --preset asan`) | **`76 / 76 Passed`** | Zero sanitizer/UB findings |
-| **Verilator RTL Lint (`top` + `chronos_top_tb` SVA)** | Executed locally (`verilator --lint-only -Wall --assert`) | **Passed (`0` warnings)** | Verified unique-ID SVA + pipeline timing bounds |
-| **FPGA RTL cocotb + Waveforms (`rtl-lint-and-cocotb` parity)** | Executed locally (`tabbypy3 fpga/testbench/run_rtl_tests.py`) | **`13 / 13 Suites Passed`** | Incl. duplicate/expired-ID reuse rejection & 65,536-tick wraparound |
-| **FPGA Synthesis & STA (`fpga-synthesis` parity)** | Executed locally (`bash fpga/synthesis/run_fpga_flow.sh`) | **Passed timing (`48.11 MHz`)** | `27.00 MHz` constraint (`+16.25 ns` slack), `top_tangnano9k.fs` packed |
-| **Experiments + Resolved Configs + Reports (`python-verification` parity)** | Executed locally (`chronos_exp_integrated` + `plot_phase9_integrated.py` + `generate_reports.sh`) | **Exit `0`** | `9` full resolved configs (`resolved_configs/*.json`), `9` clean RAII manifests |
-| **Python Schema & Tamper Suite** | Executed locally (`.venv/bin/pytest tests/unit/ -v`) | **`21 / 21 Passed`** (`1.10 s`) | Verifies `E01–E34`, resolved configs & 7 tamper tests |
-| **JavaFX & Live TCP Roundtrip (`java-client-and-javafx` parity)** | Executed locally (`build_javafx.sh` + `ChronosJavaClientTest --port 19194`) | **`JAVA_LIVE_TCP_ROUNDTRIP_PASS`** | Compiled `-Xlint:all -Werror`, live fault/recovery over loopback |
-| **GitHub Actions Remote Runners (`ubuntu-gcc`, `ubuntu-clang`, Ubuntu CI jobs)** | **Unavailable locally** (`gh`, `docker`, `act` absent on host) | **Not executed locally** | Defined in `.github/workflows/ci.yml`; remote execution occurs on push to GitHub |
+| **C++ Strict Clang (`dev`)** | Executed locally (`cmake --build --preset dev && ctest --preset dev`) | **`77 / 77 Passed`** | Clean build (`-Werror`, Verilator `5.055`, VCD smoke test) |
+| **C++ Strict GNU `g++-14` (`14.2.0`)** | Executed locally (`MACOSX_DEPLOYMENT_TARGET=15.0` `/tmp/build-gcc-base`) | **`76 / 76 Passed`** (`52.83 s`) | `-std=c++17 -Wpedantic -Wshadow -Werror` (prior to VCD smoke test; Linux GCC `5c57577` passed `77/77` in CI) |
+| **C++ ASan + UBSan (`asan`)** | Executed locally (`cmake --build --preset asan && ctest --preset asan`) | **`77 / 77 Passed`** | Clean build, zero sanitizer/UB findings |
+| **Verilator RTL Lint (`top` + `chronos_top_tb` SVA)** | Executed locally & CI (`verilator --lint-only -Wall --assert`) | **Passed (`0` warnings)** | Verified unique-ID SVA + pipeline timing bounds |
+| **FPGA RTL cocotb + Waveforms (`rtl-lint-and-cocotb`)** | Executed locally & CI Run `48812653676` (`run_rtl_tests.py`) | **`13 / 13 Suites Passed`** | Incl. duplicate/expired-ID reuse rejection & 65,536-tick wraparound |
+| **FPGA Synthesis & STA (`fpga-synthesis`)** | Executed locally & CI Run `48812653676` (`run_fpga_flow.sh`) | **Passed timing (`48.11 MHz`)** | `27.00 MHz` constraint (`+16.25 ns` slack), `top_tangnano9k.fs` packed |
+| **Experiments + Resolved Configs + Reports (`python-verification`)** | Executed locally & CI Run `48812653676` | **Exit `0`** | `9` full resolved configs (`resolved_configs/*.json`), `9` clean RAII manifests |
+| **Python Schema & Tamper Suite** | Executed locally & CI Run `48812653676` (`pytest tests/unit/ -v`) | **`21 / 21 Passed`** | Verifies `E01–E34`, resolved configs & 7 tamper tests |
+| **JavaFX & Live TCP Roundtrip (`java-client-and-javafx`)** | Executed locally & CI Run `48812653676` | **`JAVA_LIVE_TCP_ROUNDTRIP_PASS`** | Compiled `-Xlint:all -Werror`, live fault/recovery over loopback |
+| **GitHub Actions Full CI (`5c57577`, Run `48812653676`)** | Executed remotely across Ubuntu GCC, Ubuntu Clang & macOS arm64 | **`7 / 7 Jobs Passed`** | `ubuntu-gcc`, `ubuntu-clang`, `macos-apple-silicon`, `rtl-lint-and-cocotb`, `fpga-synthesis`, `python-verification`, `java-client-and-javafx` |
 
 ---
 
@@ -114,7 +113,7 @@ ChronosRT/
 | **Unique Outstanding 8-bit `job_id` Enforcement & Collision Policy** | Associative 8-slot monitor accepted duplicate active/expired IDs and `VirtualSchedulerDevs` truncated `job_seq & 0xFF` blindly after 256 releases. | `deadline_monitor.sv`, `safety_golden.py`, `safety_supervisor_ref.{hpp,cpp}`, `verilator_safety_bridge.{hpp,cpp}`, `virtual_scheduler_devs.hpp`, `safety_sva.sv`, `chronos_top_tb.sv` | `test_safety_reference` (active + expired ID reuse rejection), `test_cosimulation` #62, `test_devs_system` >260-job uniqueness, `13/13` cocotb (`sva_dl_ids_unique` + reuse test), `48.11 MHz` STA |
 | **RTL Observation Contract & Pipeline Latency Assertions** | Need explicit contract separating observable pre-flush/busy-SPI autonomous edges from 3-cycle pipeline settling transients held until `comp_ns`, without overclaiming formal proof. | `safety_sva.sv`, `test_cosimulation.cpp`, `docs/cosimulation_design.md`, `docs/known_limitations.md` | `sva_live_crit_latches_1cyc` under Verilator `--assert` + `test_cosimulation` observation-skew assertions |
 | **Full Resolved Config Export (`resolved_configs/`)** | `canonical_config` previously captured partial sweep summaries instead of complete plant/controller/CAN/scheduler/safety/CoSim configs. | `run_integrated_experiments.cpp` (`serialize_devs_config`, `serialize_cosim_config`), `generate_experiment_tables.py`, `test_phase9_outputs.py` | `resolved_configs/E26..E34_resolved_config.json` SHA-256 + equality checks + 7th tamper test in `21/21` pytest |
-| **Clean Reproducible Git Commit & `v1.0.0` Tag** | Prior manifests recorded `dirty:` working trees and Linux CI status needed explicit separation. | Clean commit on `main` + annotated tag `v1.0.0`; `README.md`, `docs/verification_plan.md`, `docs/known_limitations.md`, `docs/research_report.md`, `AUDIT_MANIFEST.md` | Re-executed `chronos_exp_integrated` + `generate_reports.sh` after clean commit verifying `working_tree_dirty == false` and `source_tree_hash = clean:<rev>` |
+| **Verilator 5.032 / Node 24 CI Compatibility & VCD Smoke Test** | Debian/Ubuntu `verilator 5.032` omits `TRACE_VCD` in `verilate()` (`TRACE` required), `.github/workflows/ci.yml` passed `-DCHRONOS_ENABLE_TESTS=ON`, combined configure/build/ctest, and used Node 20 actions. | `cosimulation/CMakeLists.txt`, `verilator_safety_bridge.{hpp,cpp}`, `tests/unit/test_cosimulation.cpp`, `.github/workflows/ci.yml`, `docs/toolchain_compatibility.md` | Clean `dev` + `ASan+UBSan` (`77/77` CTest incl. Cycle+Hybrid VCD file verification) + **all 7/7 GitHub Actions jobs passing in Run `48812653676`** |
 
 ### Phase 11 Corrections (Final Correctness & Feature Freeze)
 | Phase 11 Item | Root Cause Diagnosed | Corrected Files | Regression Evidence |
@@ -164,7 +163,7 @@ Highlights directly from [`generated_tables.md`](file:///Users/arpankailashgupta
 | **FR-10 / FR-17** | `cosimulation/`, `devs/adapters` | `test_cosimulation` (ISO `Uint128`, burst FIFO + busy-SPI autonomous WDT/DL, unique-ID bridge parity, observation assertions, fault-ID isolation) | `E20`, `E21`, `E31`–`E33` | Pass |
 | **FR-11..14** | `fault_injection/`, `experiments/`, `analysis/`, `visualization/` | `test_fault_injection`, `test_wall_clock`, `test_scalability`, `test_live_server`, `pytest` (`21/21` incl. full resolved configs & 7 tamper tests), `ChronosJavaClientTest` | `E01`–`E34`, TCP GUI | Pass |
 | **SR-01..05** | `models/safety_reference`, `fpga/rtl/`, `cosimulation/` | `test_safety_reference` (unique-ID collision + expired retention), `test_cosimulation`, `13/13` cocotb + SVA | `E15`–`E20`, `E28`–`E29` | Pass |
-| **NFR-01..06** | Root CMake, Presets, CI | `76/76` CTest locally on Clang `dev`, GNU `g++-14`, ASan/UBSan; `.github/workflows/ci.yml` Ubuntu Linux jobs await remote CI push | All | Local Pass / Ubuntu Unexecuted |
+| **NFR-01..06** | Root CMake, Presets, CI | `77/77` clean CTest locally on Clang `dev` & ASan/UBSan (`76/76` GNU `g++-14` prior to VCD test); **7/7 GitHub Actions CI jobs passed in Run `48812653676`** | All | Pass (Local & CI) |
 
 ---
 
@@ -184,7 +183,7 @@ Highlights directly from [`generated_tables.md`](file:///Users/arpankailashgupta
 # 1. Toolchain bootstrap & verification
 ./scripts/bootstrap.sh && ./scripts/check_environment.sh
 
-# 2. Strict C++ Clang dev & ASan/UBSan builds + 75-test CTest suites
+# 2. Strict C++ Clang dev & ASan/UBSan builds + 77-test CTest suites
 cmake --preset dev -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON
 cmake --build --preset dev -j && ctest --preset dev --output-on-failure
 cmake --preset asan -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON

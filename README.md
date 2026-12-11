@@ -2,7 +2,7 @@
 
 **A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control**
 
-> **Project Status:** **Complete & Feature-Frozen (`v1.0.0` Local Release Tag)** — Core + Advanced Modules A–N Verified Locally on Apple Silicon (`76/76` CTest across Clang `dev`, strict `g++-14`, and `ASan/UBSan`, `13/13` cocotb, `21/21` pytest, Tang Nano 9K `48.11 MHz` post-route STA, JavaFX Live TCP Dashboard, `E01–E34`, Plots `01–31`; remote Ubuntu CI jobs defined in `.github/workflows/ci.yml` await GitHub push)
+> **Project Status:** **Complete & Feature-Frozen (`v1.0.0` Release)** — Core + Advanced Modules A–N Verified Locally (`77/77` CTest across Clang `dev` and `ASan/UBSan`, strict `g++-14`, `13/13` cocotb, `21/21` pytest, Tang Nano 9K `48.11 MHz` post-route STA, JavaFX Live TCP Dashboard, `E01–E34`, Plots `01–31`) and **7/7 GitHub Actions CI Jobs Passing** (Run [`48812653676`](https://github.com/arpan130781/ChronosRT/actions/runs/48812653676): `ubuntu-gcc`, `ubuntu-clang`, `macos-apple-silicon`, `rtl-lint-and-cocotb`, `fpga-synthesis`, `python-verification`, `java-client-and-javafx`)
 > **Platform Target:** Apple Silicon macOS (`arm64`) with reproducible Linux/CI fallback
 > **Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, RTL Co-Simulation); no physical hardware required or claimed.
 
