@@ -27,12 +27,13 @@ module register_bank #(
     output logic [15:0] wdt_timeout_o,
     output logic [15:0] dl_limit_o,
 
-    // Single-cycle control strobes
+    // Single-cycle control strobes & job ID
     output logic        wdt_kick_o,
     output logic        task_start_o,
     output logic        task_done_o,
     output logic        fault_clear_o,
     output logic        soft_reset_o,
+    output logic [7:0]  task_job_id_o,
     output logic [6:0]  w1c_mask_o,
     output logic        bus_err_pulse_o,
 
@@ -101,6 +102,7 @@ module register_bank #(
             task_done_o     <= 1'b0;
             fault_clear_o   <= 1'b0;
             soft_reset_o    <= 1'b0;
+            task_job_id_o   <= 8'd0;
             w1c_mask_o      <= 7'd0;
             bus_err_pulse_o <= 1'b0;
         end else begin
@@ -109,6 +111,7 @@ module register_bank #(
             task_done_o     <= 1'b0;
             fault_clear_o   <= 1'b0;
             soft_reset_o    <= 1'b0;
+            task_job_id_o   <= 8'd0;
             w1c_mask_o      <= 7'd0;
             bus_err_pulse_o <= 1'b0;
 
@@ -129,6 +132,7 @@ module register_bank #(
                             task_done_o   <= wdata_i[2];
                             fault_clear_o <= wdata_i[3];
                             soft_reset_o  <= wdata_i[4];
+                            task_job_id_o <= wdata_i[15:8];
                         end
                     end
                     7'h08: temp_in_q     <= $signed(wdata_i);

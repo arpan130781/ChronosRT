@@ -19,6 +19,8 @@ mkdir -p results/plots results/processed
 [ -f "results/raw/e20_e21_cosim_summary.json" ] && "${PYTHON_BIN}" analysis/plotting/plot_phase6_cosim.py
 [ -f "results/raw/e07_e25_fault_summary.json" ] && "${PYTHON_BIN}" analysis/plotting/plot_phase7_faults.py
 [ -f "results/raw/e23_e24_scalability_summary.json" ] && "${PYTHON_BIN}" analysis/plotting/plot_phase8_hpc.py
+[ -f "results/raw/e26_e33_integrated_summary.json" ] && "${PYTHON_BIN}" analysis/plotting/plot_phase9_integrated.py
+"${PYTHON_BIN}" analysis/python/generate_experiment_tables.py
 
 "${PYTHON_BIN}" - <<'PY'
 import json

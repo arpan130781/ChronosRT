@@ -16,6 +16,7 @@ module safety_sva (
     input  logic [6:0]  latched_faults_i,
     input  logic        clear_all_i,
     input  logic [6:0]  w1c_mask_i,
+    input  logic        dl_ids_unique_i,
     input  logic        pwm_i
 );
     localparam logic [1:0]  ST_INITIALIZE = 2'd0;
@@ -35,9 +36,11 @@ module safety_sva (
     logic [15:0] prev_eff_duty_q;
     logic        prev_prev_duty_valid_q;
 
-    wire [15:0] safe_clamped = (safe_duty_i > MAX_DUTY) ? MAX_DUTY : safe_duty_i;
-    wire [15:0] req_clamped  = (req_duty_i  > MAX_DUTY) ? MAX_DUTY : req_duty_i;
-    wire        crit_latched = latched_faults_i[5] || (|latched_faults_i[3:0]);
+    wire [15:0] safe_clamped   = (safe_duty_i > MAX_DUTY) ? MAX_DUTY : safe_duty_i;
+    wire [15:0] req_clamped    = (req_duty_i  > MAX_DUTY) ? MAX_DUTY : req_duty_i;
+    wire        crit_latched   = latched_faults_i[5] || (|latched_faults_i[3:0]);
+    wire        crit_live_any  = live_faults_i[5]    || (|live_faults_i[3:0]);
+    logic       prev_crit_live_q;
 
     always_ff @(posedge clk_sys) begin
         // Check reset output safety on cycles *after* synchronous reset was sampled low
@@ -60,9 +63,17 @@ module safety_sva (
                 sva_post_reset_override: assert (override_active_i == 1'b1)
                     else $error("[SVA] override_active must be 1 right after reset");
             end
-            // Invariant 1: Effective duty must never exceed 1000 (100.0%)
+            // Invariant 1: Effective duty must never exceed 1000 (100.0%) and deadline IDs are unique
+            sva_dl_ids_unique: assert (dl_ids_unique_i == 1'b1)
+                else $error("[SVA] Duplicate active deadline job_id detected across deadline_monitor slots");
             sva_eff_duty_bounded: assert (eff_duty_i <= MAX_DUTY)
                 else $error("[SVA] eff_duty=%0d exceeded MAX_DUTY=%0d", eff_duty_i, MAX_DUTY);
+
+            // Targeted pipeline timing bound: un-cleared critical live fault latches in <= 1 clk_sys cycle
+            if (have_prev_q && prev_rst_n_q && !prev_soft_rst_q && !prev_clear_all_q && prev_crit_live_q) begin
+                sva_live_crit_latches_1cyc: assert (crit_latched == 1'b1)
+                    else $error("[SVA] Active live critical fault failed to latch within 1 clock cycle");
+            end
 
             // Invariant 2: INITIALIZE and FAIL_SAFE force override_active=1 and safe_clamped duty
             if (safety_state_i == ST_INITIALIZE || safety_state_i == ST_FAIL_SAFE) begin
@@ -122,6 +133,7 @@ module safety_sva (
         prev_clear_all_q <= clear_all_i;
         prev_w1c_q       <= w1c_mask_i;
         prev_crit_q      <= crit_latched;
+        prev_crit_live_q <= crit_live_any;
         prev_eff_duty_q  <= eff_duty_i;
     end
 endmodule

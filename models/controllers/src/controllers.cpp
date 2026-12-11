@@ -15,39 +15,97 @@ void require_finite_val(double v, const char* name) {
     }
 }
 
-bool check_sensor_freshness(double current_time_s,
+bool evaluate_packet_stream(double current_time_s,
                             const TemperatureReading& reading,
                             double stale_timeout_s,
-                            bool& has_valid_sample,
-                            double& last_fresh_time_s,
-                            std::uint64_t& last_sequence,
+                            PacketStreamState& stream,
                             ControllerHealth& out_health) {
     require_finite_val(current_time_s, "current_time_s");
     if (current_time_s < 0.0) {
         throw std::invalid_argument("current_time_s must be non-negative");
     }
 
-    if (!reading.valid || !std::isfinite(reading.temperature_c)) {
+    if (!reading.valid || !std::isfinite(reading.temperature_c) ||
+        !std::isfinite(reading.timestamp_s) || reading.timestamp_s < 0.0 ||
+        reading.timestamp_s > (current_time_s + 1e-12)) {
+        ++stream.rejected_invalid;
         out_health = ControllerHealth::InvalidSensorFallback;
         return false;
     }
 
-    if (!has_valid_sample) {
-        has_valid_sample = true;
-        last_fresh_time_s = reading.timestamp_s;
-        last_sequence = reading.sequence;
-    } else if (reading.sequence != last_sequence) {
-        last_fresh_time_s = reading.timestamp_s;
-        last_sequence = reading.sequence;
+    constexpr std::uint64_t kWrapHalfSpace = (1ULL << 63);
+    if (!stream.has_valid_sample) {
+        if ((current_time_s - reading.timestamp_s) > stale_timeout_s) {
+            ++stream.rejected_stale;
+            out_health = ControllerHealth::StaleSensorFallback;
+            return false;
+        }
+        stream.has_valid_sample = true;
+        stream.last_fresh_time_s = reading.timestamp_s;
+        stream.last_sequence = reading.sequence;
+        out_health = ControllerHealth::Normal;
+        return true;
     }
 
-    if ((current_time_s - last_fresh_time_s) > stale_timeout_s) {
+    if (reading.sequence == stream.last_sequence &&
+        reading.timestamp_s <= (stream.last_fresh_time_s + 1e-12)) {
+        if ((current_time_s - stream.last_fresh_time_s) > stale_timeout_s) {
+            ++stream.rejected_stale;
+            out_health = ControllerHealth::StaleSensorFallback;
+        } else {
+            ++stream.rejected_duplicate;
+            out_health = ControllerHealth::DuplicatePacketRejected;
+        }
+        return false;
+    }
+
+    if ((reading.timestamp_s + 1e-12) < stream.last_fresh_time_s) {
+        ++stream.rejected_out_of_order;
+        out_health = ControllerHealth::OutOfOrderPacketRejected;
+        return false;
+    }
+
+    const std::uint64_t seq_diff = reading.sequence - stream.last_sequence;
+    const bool modular_forward = (seq_diff > 0ULL) && (seq_diff < kWrapHalfSpace);
+    const bool valid_seq_reset =
+        !modular_forward && (reading.sequence <= 1ULL) &&
+        (reading.timestamp_s > (stream.last_fresh_time_s + 1e-12));
+
+    if (!modular_forward && !valid_seq_reset) {
+        ++stream.rejected_out_of_order;
+        out_health = ControllerHealth::OutOfOrderPacketRejected;
+        return false;
+    }
+
+    if ((current_time_s - reading.timestamp_s) > stale_timeout_s) {
+        ++stream.rejected_stale;
         out_health = ControllerHealth::StaleSensorFallback;
         return false;
     }
 
+    if (valid_seq_reset) {
+        ++stream.sequence_resets;
+    }
+    stream.last_fresh_time_s = reading.timestamp_s;
+    stream.last_sequence = reading.sequence;
     out_health = ControllerHealth::Normal;
     return true;
+}
+
+double fallback_or_hold_duty(double current_time_s,
+                             double stale_timeout_s,
+                             const PacketStreamState& stream,
+                             ControllerHealth health,
+                             double last_command,
+                             double safe_fallback_duty) noexcept {
+    if (health == ControllerHealth::DuplicatePacketRejected ||
+        health == ControllerHealth::OutOfOrderPacketRejected) {
+        if (stream.has_valid_sample &&
+            (current_time_s - stream.last_fresh_time_s) <= stale_timeout_s) {
+            return last_command;
+        }
+    }
+    return safe_fallback_duty;
 }
 
 } // namespace
@@ -101,9 +159,8 @@ void HysteresisController::validate_parameters(const HysteresisParameters& param
 
 void HysteresisController::reset() {
     cooling_on_ = false;
-    has_valid_sample_ = false;
-    last_fresh_time_s_ = 0.0;
-    last_sequence_ = 0U;
+    last_duty_command_ = params_.low_duty;
+    stream_state_ = PacketStreamState{};
 }
 
 void HysteresisController::set_setpoint_c(double setpoint_c) {
@@ -114,14 +171,17 @@ void HysteresisController::set_setpoint_c(double setpoint_c) {
 ControlDecision HysteresisController::update(double current_time_s,
                                              const TemperatureReading& reading) {
     ControlDecision dec;
-    if (!check_sensor_freshness(current_time_s,
+    if (!evaluate_packet_stream(current_time_s,
                                 reading,
                                 params_.stale_timeout_s,
-                                has_valid_sample_,
-                                last_fresh_time_s_,
-                                last_sequence_,
+                                stream_state_,
                                 dec.health)) {
-        dec.duty_command = params_.safe_fallback_duty;
+        dec.duty_command = fallback_or_hold_duty(current_time_s,
+                                                 params_.stale_timeout_s,
+                                                 stream_state_,
+                                                 dec.health,
+                                                 last_duty_command_,
+                                                 params_.safe_fallback_duty);
         dec.filtered_temp_c = std::numeric_limits<double>::quiet_NaN();
         return dec;
     }
@@ -137,6 +197,7 @@ ControlDecision HysteresisController::update(double current_time_s,
     dec.filtered_temp_c = reading.temperature_c;
     dec.error_c = reading.temperature_c - params_.setpoint_c;
     dec.duty_command = cooling_on_ ? params_.high_duty : params_.low_duty;
+    last_duty_command_ = dec.duty_command;
     return dec;
 }
 
@@ -197,9 +258,11 @@ void PIController::reset() {
     integral_state_ = 0.0;
     has_filter_state_ = false;
     filtered_temp_c_ = 25.0;
-    has_valid_sample_ = false;
-    last_fresh_time_s_ = 0.0;
-    last_sequence_ = 0U;
+    has_last_update_time_ = false;
+    last_update_time_s_ = 0.0;
+    last_dt_s_ = 0.0;
+    last_duty_command_ = params_.min_duty;
+    stream_state_ = PacketStreamState{};
 }
 
 void PIController::set_setpoint_c(double setpoint_c) {
@@ -219,20 +282,34 @@ void PIController::set_gains(double kp, double ki) {
 
 ControlDecision PIController::update(double current_time_s, const TemperatureReading& reading) {
     ControlDecision dec;
-    if (!check_sensor_freshness(current_time_s,
+    if (!evaluate_packet_stream(current_time_s,
                                 reading,
                                 params_.stale_timeout_s,
-                                has_valid_sample_,
-                                last_fresh_time_s_,
-                                last_sequence_,
+                                stream_state_,
                                 dec.health)) {
-        // Freeze integral state safely during sensor outage and force safe cooling command.
-        dec.duty_command = params_.safe_fallback_duty;
+        dec.duty_command = fallback_or_hold_duty(current_time_s,
+                                                 params_.stale_timeout_s,
+                                                 stream_state_,
+                                                 dec.health,
+                                                 last_duty_command_,
+                                                 params_.safe_fallback_duty);
         dec.filtered_temp_c =
             has_filter_state_ ? filtered_temp_c_ : std::numeric_limits<double>::quiet_NaN();
         dec.integral_term = integral_state_;
         return dec;
     }
+
+    double dt_s = params_.sample_time_s;
+    if (params_.integration_policy == IntegrationDtPolicy::ElapsedTime) {
+        if (!has_last_update_time_) {
+            dt_s = 0.0;
+            has_last_update_time_ = true;
+        } else {
+            dt_s = std::clamp(current_time_s - last_update_time_s_, 0.0, params_.stale_timeout_s);
+        }
+    }
+    last_update_time_s_ = current_time_s;
+    last_dt_s_ = dt_s;
 
     if (!has_filter_state_) {
         filtered_temp_c_ = reading.temperature_c;
@@ -245,7 +322,7 @@ ControlDecision PIController::update(double current_time_s, const TemperatureRea
     // Cooling polarity: positive error (T > T_set) drives positive cooling command u.
     const double error = filtered_temp_c_ - params_.setpoint_c;
     const double p_term = params_.kp * error;
-    const double candidate_i = integral_state_ + params_.ki * error * params_.sample_time_s;
+    const double candidate_i = integral_state_ + params_.ki * error * dt_s;
     const double raw_u = p_term + candidate_i;
     const double sat_u = std::clamp(raw_u, params_.min_duty, params_.max_duty);
     const bool is_saturated = (sat_u != raw_u);
@@ -267,6 +344,7 @@ ControlDecision PIController::update(double current_time_s, const TemperatureRea
         dec.saturated = is_saturated;
     }
 
+    last_duty_command_ = dec.duty_command;
     dec.filtered_temp_c = filtered_temp_c_;
     dec.error_c = error;
     dec.proportional_term = p_term;

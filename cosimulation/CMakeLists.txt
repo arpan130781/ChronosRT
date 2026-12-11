@@ -29,11 +29,24 @@ find_package(verilator QUIET HINTS
     "/usr/share/verilator"
 )
 
+option(CHRONOS_REQUIRE_VERILATOR "Require Verilator instead of skipping co-simulation targets" OFF)
+
 set(CHRONOS_HAS_VERILATOR FALSE PARENT_SCOPE)
 
 if(verilator_FOUND)
     set(CHRONOS_HAS_VERILATOR TRUE PARENT_SCOPE)
     message(STATUS "  Verilator CMake   : FOUND (${VERILATOR_ROOT})")
+    find_program(CHRONOS_VERILATOR_BIN verilator HINTS "${CMAKE_SOURCE_DIR}/third_party/oss-cad-suite/bin" "${VERILATOR_ROOT}/bin")
+    if(CHRONOS_VERILATOR_BIN)
+        execute_process(
+            COMMAND "${CHRONOS_VERILATOR_BIN}" --version
+            OUTPUT_VARIABLE _verilator_ver_out
+            ERROR_QUIET
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        string(REGEX REPLACE "\r?\n.*" "" _verilator_ver_line "${_verilator_ver_out}")
+        target_compile_definitions(chronos_project_options INTERFACE CHRONOS_VERILATOR_VERSION_STR="${_verilator_ver_line}")
+    endif()
 
     set(CHRONOS_RTL_SOURCES
         "${CMAKE_SOURCE_DIR}/fpga/rtl/reset_sync.sv"
@@ -127,5 +140,8 @@ if(verilator_FOUND)
         )
     endif()
 else()
+    if(CHRONOS_REQUIRE_VERILATOR)
+        message(FATAL_ERROR "Verilator is required (CHRONOS_REQUIRE_VERILATOR=ON) but was not found")
+    endif()
     message(STATUS "  Verilator CMake   : NOT FOUND (skipping chronos_cosim target)")
 endif()

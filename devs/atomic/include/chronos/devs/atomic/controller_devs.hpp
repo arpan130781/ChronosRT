@@ -51,6 +51,7 @@ struct ControllerDevsState {
     ActiveFaultSet active_freeze_ids{};
     ActiveFaultSet active_hb_suppress_ids{};
     ActiveFaultSet active_dl_miss_ids{};
+    ActiveFaultParamMap active_compute_delay_ms{};
     core::SimTimeNs baseline_compute_delay_ns = compute_delay_ns;
     core::SimTimeNs deadline_limit_ns = core::ms_to_ns(50);
 };
@@ -71,10 +72,10 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
     cadmium::Port<ControlCommandMsg> out_command;
     cadmium::Port<HeartbeatMsg> out_heartbeat;
 
-    explicit ControllerDevs(const std::string& id,
+    explicit ControllerDevs(const std::string& component_id,
                             const ControllerDevsConfig& cfg = ControllerDevsConfig{})
         : cadmium::Atomic<ControllerDevsState>(
-              id,
+              component_id,
               ControllerDevsState{
                   cfg.mode,
                   models::PIController(cfg.pi_params),
@@ -90,6 +91,7 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
                   0U,
                   cfg.mode == ControllerMode::Hysteresis ? cfg.hyst_params.setpoint_c
                                                          : cfg.pi_params.setpoint_c,
+                  {},
                   {},
                   {},
                   {},
@@ -146,24 +148,24 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
                 s.active_dl_miss_ids.activate(f.fault_id);
                 s.deadline_miss_fault = s.active_dl_miss_ids.active();
                 break;
-            case FaultAction::ControllerComputeDelayMs:
-                s.compute_delay_ns =
-                    std::max<core::SimTimeNs>(0LL, static_cast<core::SimTimeNs>(std::llround(f.param * 1.0e6)));
+            case FaultAction::ControllerComputeDelayMs: {
+                s.active_compute_delay_ms.set(f.fault_id, std::max(0.0, f.param));
+                const core::SimTimeNs extra_ns =
+                    static_cast<core::SimTimeNs>(std::llround(s.active_compute_delay_ms.sum() * 1.0e6));
+                s.compute_delay_ns = s.baseline_compute_delay_ns + extra_ns;
                 break;
+            }
             case FaultAction::ControllerRestore: {
-                const bool matched = s.active_freeze_ids.contains(f.fault_id) ||
-                                     s.active_hb_suppress_ids.contains(f.fault_id) ||
-                                     s.active_dl_miss_ids.contains(f.fault_id);
-                const std::uint32_t target_id = matched ? f.fault_id : 0U;
-                s.active_freeze_ids.deactivate(target_id);
-                s.active_hb_suppress_ids.deactivate(target_id);
-                s.active_dl_miss_ids.deactivate(target_id);
+                s.active_freeze_ids.deactivate(f.fault_id);
+                s.active_hb_suppress_ids.deactivate(f.fault_id);
+                s.active_dl_miss_ids.deactivate(f.fault_id);
+                s.active_compute_delay_ms.remove(f.fault_id);
                 s.frozen_fault = s.active_freeze_ids.active();
                 s.suppress_heartbeat_fault = s.active_hb_suppress_ids.active();
                 s.deadline_miss_fault = s.active_dl_miss_ids.active();
-                if (target_id == 0U) {
-                    s.compute_delay_ns = s.baseline_compute_delay_ns;
-                }
+                const core::SimTimeNs extra_ns =
+                    static_cast<core::SimTimeNs>(std::llround(s.active_compute_delay_ms.sum() * 1.0e6));
+                s.compute_delay_ns = s.baseline_compute_delay_ns + extra_ns;
                 break;
             }
             default:
@@ -175,23 +177,40 @@ class ControllerDevs : public cadmium::Atomic<ControllerDevsState> {
             return;
         }
 
-        // Process the latest reading in bag deterministically
-        const auto& sample = in_sensor->getBag().back();
-        const double t_s = core::ns_to_seconds(sample.time_ns);
-        const models::TemperatureReading reading{
-            t_s, sample.temperature_c, sample.temp_q8_8, sample.valid, sample.sequence};
-
+        // Preserve original sample timestamps while checking freshness against actual s.now_ns.
+        const double now_s = core::ns_to_seconds(s.now_ns);
         models::ControlDecision dec;
-        switch (s.mode) {
-        case ControllerMode::OpenLoop:
-            dec = s.open_loop.update(t_s, reading);
-            break;
-        case ControllerMode::Hysteresis:
-            dec = s.hyst.update(t_s, reading);
-            break;
-        case ControllerMode::PI:
-            dec = s.pi.update(t_s, reading);
-            break;
+        bool has_decision = false;
+        bool accepted_any = false;
+        for (const auto& sample : in_sensor->getBag()) {
+            const models::TemperatureReading reading{core::ns_to_seconds(sample.time_ns),
+                                                     sample.temperature_c,
+                                                     sample.temp_q8_8,
+                                                     sample.valid,
+                                                     sample.sequence};
+            models::ControlDecision candidate;
+            switch (s.mode) {
+            case ControllerMode::OpenLoop:
+                candidate = s.open_loop.update(now_s, reading);
+                break;
+            case ControllerMode::Hysteresis:
+                candidate = s.hyst.update(now_s, reading);
+                break;
+            case ControllerMode::PI:
+                candidate = s.pi.update(now_s, reading);
+                break;
+            }
+            if (candidate.health == models::ControllerHealth::Normal) {
+                dec = candidate;
+                accepted_any = true;
+                has_decision = true;
+            } else if (!accepted_any) {
+                dec = candidate;
+                has_decision = true;
+            }
+        }
+        if (!has_decision) {
+            return;
         }
 
         const core::SimTimeNs ready_ns = s.now_ns + s.compute_delay_ns;

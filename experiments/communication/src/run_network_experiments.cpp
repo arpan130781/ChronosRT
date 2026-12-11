@@ -30,6 +30,7 @@ ChronosDevsConfig make_net_devs_config(SimTimeNs sample_period_ns,
                                         double drop_prob,
                                         double stale_timeout_s) {
     ChronosDevsConfig cfg;
+    cfg.enable_integrated_rt_can = false; // Isolate abstract CommunicationNetworkDevs sweep parameters
     cfg.sample_period_ns = sample_period_ns;
     cfg.sensor_params.sampling_period_s = ns_to_seconds(sample_period_ns);
     cfg.sensor_params.noise_stddev_c = 0.0;
@@ -118,10 +119,10 @@ void run_e10_packet_loss(const fs::path& out_dir) {
 
     nlohmann::json pts = nlohmann::json::array();
     for (const double p : losses) {
-        const auto cfg = make_net_devs_config(ms_to_ns(100), ms_to_ns(5), p, 1.0);
+        auto cfg = make_net_devs_config(ms_to_ns(100), ms_to_ns(5), p, 1.0);
+        cfg.enable_integrated_rt_can = false;
         auto sys = std::make_shared<ChronosDevsSystem>("chronos_loss", cfg);
         auto logger = sys->logger;
-        auto net = sys->sensor_network;
         cadmium::RootCoordinator root(sys);
         root.start();
         root.simulate(250.0 + 1e-9);
@@ -141,14 +142,15 @@ void run_e10_packet_loss(const fs::path& out_dir) {
             samples.push_back(ControlTrajectorySample{ns_to_seconds(pl.time_ns), pl.temperature_c, 35.0, last_u});
         }
         const auto m = compute_control_metrics(samples, 0.5, 40.0);
-        // Inspect net stats via delivered / total sent (~2501)
-        const std::size_t total_sent = plants.size();
-        const double est_delivered = static_cast<double>(total_sent) * (1.0 - p);
-        csv << p << ',' << est_delivered << ',' << (static_cast<double>(total_sent) - est_delivered)
+        const std::uint64_t deliv = sys->network_delivered_count();
+        const std::uint64_t drop = sys->network_dropped_count();
+        csv << p << ',' << deliv << ',' << drop
             << ',' << m.iae_c_s << ',' << m.overshoot_c << ',' << m.final_temp_c << ','
             << m.steady_state_error_c << '\n';
         pts.push_back({
             {"drop_prob", p},
+            {"delivered_count", deliv},
+            {"dropped_count", drop},
             {"iae_c_s", m.iae_c_s},
             {"final_temp_c", m.final_temp_c},
             {"steady_state_error_c", m.steady_state_error_c},

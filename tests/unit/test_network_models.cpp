@@ -120,3 +120,32 @@ TEST_CASE("VirtualUartChannel computes 8N1 serialization latency and queueing de
     REQUIRE(uart.transmit(msg, ms_to_ns(20)) == ms_to_ns(200));
     REQUIRE(uart.total_bytes_sent() == 2304U);
 }
+
+TEST_CASE("VirtualCanBus per-COB counters track drops, deliveries, and reset cleanly", "[network][can]") {
+    CanBusConfig cfg;
+    cfg.bitrate_bps = 250'000U;
+    cfg.max_tx_queue_frames = 2U;
+    VirtualCanBus bus(cfg);
+
+    // Enqueue 4 frames simultaneously at t=0: first transmits immediately, 2 queue, 4th drops!
+    REQUIRE(bus.enqueue(CanFrame{0x040U, 8U, {}}, 0));
+    REQUIRE(bus.enqueue(CanFrame{0x040U, 8U, {}}, 0));
+    REQUIRE(bus.enqueue(CanFrame{0x120U, 8U, {}}, 0));
+    REQUIRE_FALSE(bus.enqueue(CanFrame{0x120U, 8U, {}}, 0));
+    bus.advance_until(ms_to_ns(5));
+
+    const auto st_hi = bus.compute_stats_for_cob(0x040U, ms_to_ns(5));
+    const auto st_lo = bus.compute_stats_for_cob(0x120U, ms_to_ns(5));
+    REQUIRE(st_hi.enqueued_count == 2U);
+    REQUIRE(st_hi.delivered_count == 2U);
+    REQUIRE(st_hi.dropped_count == 0U);
+    REQUIRE(st_lo.enqueued_count == 2U);
+    REQUIRE(st_lo.delivered_count == 1U);
+    REQUIRE(st_lo.dropped_count == 1U);
+    REQUIRE(st_lo.loss_ratio == Catch::Approx(0.5));
+
+    bus.reset();
+    const auto st_after = bus.compute_stats_for_cob(0x120U, ms_to_ns(5));
+    REQUIRE(st_after.enqueued_count == 0U);
+    REQUIRE(st_after.dropped_count == 0U);
+}

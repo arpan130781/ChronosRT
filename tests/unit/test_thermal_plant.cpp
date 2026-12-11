@@ -134,3 +134,24 @@ TEST_CASE("ThermalPlant responds accurately to changing ambient temp and thresho
     REQUIRE(plant.state().temperature_c == Approx(25.0));
     REQUIRE_FALSE(plant.state().warning_active);
 }
+
+TEST_CASE("ConvectiveAmbientLimited fan cooling obeys thermodynamic ambient floor", "[thermal][convective]") {
+    ThermalParameters fan_params;
+    fan_params.ambient_temp_c = 25.0;
+    fan_params.initial_temp_c = 40.0;
+    fan_params.cooling_mode = chronos::models::CoolingModelMode::ConvectiveAmbientLimited;
+    fan_params.fan_conductance_w_per_k = 5.0;
+
+    ThermalPlant fan_plant(fan_params);
+    // Even with zero internal heating and full cooling u=1.0, physical fan cannot cool below T_amb
+    const ThermalInputs cool_to_amb{25.0, 0.0, 1.0};
+    for (int i = 0; i < 600; ++i) {
+        fan_plant.step(0.1, cool_to_amb, IntegrationMethod::ExactAnalytical);
+    }
+    REQUIRE(fan_plant.state().temperature_c >= 25.0 - 1e-12);
+    REQUIRE(fan_plant.equilibrium_temperature(25.0, 0.0, 1.0) == Approx(25.0));
+
+    // With 60 W heat and u=1.0, G_tot = 1/0.5 + 5.0 = 7.0 W/K => T_eq = 25 + 60/7 = 33.5714 C
+    REQUIRE(fan_plant.equilibrium_temperature(25.0, 60.0, 1.0) ==
+            Approx(25.0 + 60.0 / 7.0).margin(1e-9));
+}

@@ -167,13 +167,22 @@ std::vector<CanFlowWcrt> VirtualCanBus::analyze_davis_wcrt(const std::vector<Can
     return results;
 }
 
+void VirtualCanBus::set_drop_probability(double p) {
+    if (!std::isfinite(p) || p < 0.0 || p > 1.0) {
+        throw std::invalid_argument("frame_drop_probability must be in [0, 1]");
+    }
+    cfg_.frame_drop_probability = p;
+}
+
 void VirtualCanBus::reset() {
     rng_.seed(cfg_.seed);
     now_ns_ = 0;
     next_seq_ = 1U;
     bus_busy_ = false;
+    drop_all_ = false;
     tx_queue_.clear();
     delivered_history_.clear();
+    cob_counters_.clear();
     accum_ = CanBusStats{};
 }
 
@@ -190,10 +199,13 @@ bool VirtualCanBus::enqueue(CanFrame frame, core::SimTimeNs now_ns) {
     advance_until(now_ns);
 
     ++accum_.enqueued_count;
+    ++cob_counters_[frame.cob_id].enqueued_count;
     std::uniform_real_distribution<double> u01(0.0, 1.0);
-    if ((cfg_.frame_drop_probability > 0.0 && u01(rng_) < cfg_.frame_drop_probability) ||
+    if (drop_all_ ||
+        (cfg_.frame_drop_probability > 0.0 && u01(rng_) < cfg_.frame_drop_probability) ||
         tx_queue_.size() >= cfg_.max_tx_queue_frames) {
         ++accum_.dropped_count;
+        ++cob_counters_[frame.cob_id].dropped_count;
         return false;
     }
 
@@ -232,7 +244,9 @@ std::vector<CanFrame> VirtualCanBus::advance_until(core::SimTimeNs target_ns) {
 
     while (bus_busy_ && in_flight_.deliver_time_ns <= target_ns) {
         const core::SimTimeNs t_done = in_flight_.deliver_time_ns;
-        accum_.busy_time_ns += (t_done - in_flight_.start_tx_time_ns);
+        const core::SimTimeNs tx_span = t_done - in_flight_.start_tx_time_ns;
+        accum_.busy_time_ns += tx_span;
+        cob_counters_[in_flight_.cob_id].busy_time_ns += tx_span;
         now_ns_ = t_done;
         bus_busy_ = false;
 
@@ -242,13 +256,16 @@ std::vector<CanFrame> VirtualCanBus::advance_until(core::SimTimeNs target_ns) {
             if (in_flight_.retransmission_count < cfg_.max_retransmissions) {
                 ++in_flight_.retransmission_count;
                 ++accum_.retransmission_count;
+                ++cob_counters_[in_flight_.cob_id].retransmission_count;
                 tx_queue_.push_back(in_flight_);
                 accum_.max_queue_occupancy = std::max(accum_.max_queue_occupancy, tx_queue_.size());
             } else {
                 ++accum_.dropped_count;
+                ++cob_counters_[in_flight_.cob_id].dropped_count;
             }
         } else {
             ++accum_.delivered_count;
+            ++cob_counters_[in_flight_.cob_id].delivered_count;
             delivered.push_back(in_flight_);
             delivered_history_.push_back(in_flight_);
         }
@@ -263,8 +280,12 @@ core::SimTimeNs VirtualCanBus::next_event_time_ns() const noexcept {
     return bus_busy_ ? in_flight_.deliver_time_ns : -1;
 }
 
-CanBusStats VirtualCanBus::compute_stats(core::SimTimeNs total_duration_ns) const {
-    CanBusStats s = accum_;
+namespace {
+
+void populate_latency_summary(CanBusStats& s,
+                              const std::vector<double>& sorted_lats,
+                              double sum,
+                              core::SimTimeNs total_duration_ns) {
     if (total_duration_ns > 0) {
         s.bus_utilization =
             static_cast<double>(s.busy_time_ns) / static_cast<double>(total_duration_ns);
@@ -275,29 +296,60 @@ CanBusStats VirtualCanBus::compute_stats(core::SimTimeNs total_duration_ns) cons
         s.loss_ratio =
             static_cast<double>(s.dropped_count) / static_cast<double>(s.enqueued_count);
     }
+    if (!sorted_lats.empty()) {
+        s.mean_latency_ns = sum / static_cast<double>(sorted_lats.size());
+        s.median_latency_ns = percentile_sorted(sorted_lats, 0.50);
+        s.p95_latency_ns = percentile_sorted(sorted_lats, 0.95);
+        s.p99_latency_ns = percentile_sorted(sorted_lats, 0.99);
 
-    if (!delivered_history_.empty()) {
-        std::vector<double> lats;
-        lats.reserve(delivered_history_.size());
-        double sum = 0.0;
-        for (const auto& f : delivered_history_) {
+        double sq_diff = 0.0;
+        for (const double v : sorted_lats) {
+            const double d = v - s.mean_latency_ns;
+            sq_diff += d * d;
+        }
+        s.jitter_stddev_ns = std::sqrt(sq_diff / static_cast<double>(sorted_lats.size()));
+    }
+}
+
+} // namespace
+
+CanBusStats VirtualCanBus::compute_stats(core::SimTimeNs total_duration_ns) const {
+    CanBusStats s = accum_;
+    std::vector<double> lats;
+    lats.reserve(delivered_history_.size());
+    double sum = 0.0;
+    for (const auto& f : delivered_history_) {
+        const double lat = static_cast<double>(f.deliver_time_ns - f.enqueue_time_ns);
+        lats.push_back(lat);
+        sum += lat;
+    }
+    std::sort(lats.begin(), lats.end());
+    populate_latency_summary(s, lats, sum, total_duration_ns);
+    return s;
+}
+
+CanBusStats VirtualCanBus::compute_stats_for_cob(std::uint16_t cob_id,
+                                                 core::SimTimeNs total_duration_ns) const {
+    CanBusStats s;
+    const auto it = cob_counters_.find(cob_id);
+    if (it != cob_counters_.end()) {
+        s.enqueued_count = it->second.enqueued_count;
+        s.delivered_count = it->second.delivered_count;
+        s.dropped_count = it->second.dropped_count;
+        s.retransmission_count = it->second.retransmission_count;
+        s.busy_time_ns = it->second.busy_time_ns;
+    }
+    std::vector<double> lats;
+    double sum = 0.0;
+    for (const auto& f : delivered_history_) {
+        if (f.cob_id == cob_id) {
             const double lat = static_cast<double>(f.deliver_time_ns - f.enqueue_time_ns);
             lats.push_back(lat);
             sum += lat;
         }
-        std::sort(lats.begin(), lats.end());
-        s.mean_latency_ns = sum / static_cast<double>(lats.size());
-        s.median_latency_ns = percentile_sorted(lats, 0.50);
-        s.p95_latency_ns = percentile_sorted(lats, 0.95);
-        s.p99_latency_ns = percentile_sorted(lats, 0.99);
-
-        double sq_diff = 0.0;
-        for (const double v : lats) {
-            const double d = v - s.mean_latency_ns;
-            sq_diff += d * d;
-        }
-        s.jitter_stddev_ns = std::sqrt(sq_diff / static_cast<double>(lats.size()));
     }
+    std::sort(lats.begin(), lats.end());
+    populate_latency_summary(s, lats, sum, total_duration_ns);
     return s;
 }
 

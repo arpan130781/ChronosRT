@@ -42,11 +42,11 @@ class ThermalPlantDevs : public cadmium::Atomic<ThermalPlantDevsState> {
     cadmium::Port<ThermalDisturbanceMsg> in_disturbance;
     cadmium::Port<PlantTemperatureMsg> out_temperature;
 
-    ThermalPlantDevs(const std::string& id,
+    ThermalPlantDevs(const std::string& component_id,
                      models::ThermalParameters params = models::ThermalParameters{},
                      core::SimTimeNs report_period_ns = core::ms_to_ns(50))
         : cadmium::Atomic<ThermalPlantDevsState>(
-              id, ThermalPlantDevsState{0, report_period_ns, 0, false, models::ThermalPlant(params)}) {
+              component_id, ThermalPlantDevsState{0, report_period_ns, 0, false, models::ThermalPlant(params)}) {
         if (report_period_ns <= 0) {
             throw std::invalid_argument("report_period_ns must be positive");
         }

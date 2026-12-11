@@ -6,8 +6,10 @@
 #include "chronos/models/safety_supervisor_ref.hpp"
 
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace chronos::cosim {
 
@@ -37,6 +39,15 @@ struct RtlTelemetrySnapshot {
     std::uint16_t bus_err_count = 0U;
     std::uint16_t heartbeat_age_ticks = 0U;
     std::uint16_t id_version = 0U;
+};
+
+struct RtlPinTransitionEvent {
+    std::int64_t time_ns = 0;
+    models::SafetyState state = models::SafetyState::Initialize;
+    bool override_active = true;
+    std::uint16_t eff_duty_per_mille = 1000U;
+    std::uint16_t latched_faults = 0U;
+    bool before_final_flush = true;
 };
 
 /**
@@ -90,6 +101,14 @@ class VerilatorSafetyBridge {
     [[nodiscard]] std::uint64_t spi_transactions() const noexcept { return spi_tx_count_; }
     [[nodiscard]] std::uint64_t mmio_transactions() const noexcept { return mmio_tx_count_; }
     [[nodiscard]] std::int64_t last_propagation_cycles() const noexcept { return last_prop_cycles_; }
+    [[nodiscard]] std::int64_t last_arrival_ns() const noexcept { return last_arrival_ns_; }
+    [[nodiscard]] std::int64_t last_completion_ns() const noexcept { return last_completion_ns_; }
+    [[nodiscard]] const std::vector<RtlPinTransitionEvent>& last_tx_transitions() const noexcept {
+        return last_tx_transitions_;
+    }
+    [[nodiscard]] std::uint64_t id_collision_count() const noexcept {
+        return id_collision_count_;
+    }
 
   public:
     class Backend;
@@ -101,19 +120,28 @@ class VerilatorSafetyBridge {
     models::SafetyStatus cached_status_{};
 
     std::int64_t init_start_ns_ = 0;
+    std::int64_t init_settle_ns_ = 0;
     std::int64_t last_heartbeat_ns_ = 0;
-    bool task_active_ = false;
-    bool task_dl_expired_ = false;
-    std::int64_t task_start_ns_ = 0;
+    std::deque<models::DeadlineJobSlot> active_task_slots_{};
+    std::uint64_t id_collision_count_ = 0U;
     bool prev_wdt_expired_ = false;
+    bool capturing_transitions_ = false;
+    bool in_final_flush_ = false;
+    std::uint32_t prev_pin_sig_ = 0U;
+    std::vector<RtlPinTransitionEvent> last_tx_transitions_{};
 
+    std::uint16_t wdt_ticks_ = 250U;
+    std::uint16_t dl_ticks_ = 50U;
     std::uint16_t last_ctrl_reg_ = 0xFFFFU;
     std::int16_t last_temp_q8_8_ = static_cast<std::int16_t>(0x7FFF);
     std::uint16_t last_req_duty_pm_ = 0xFFFFU;
     std::uint64_t spi_tx_count_ = 0U;
     std::uint64_t mmio_tx_count_ = 0U;
     std::int64_t last_prop_cycles_ = 0;
+    std::int64_t last_arrival_ns_ = 0;
+    std::int64_t last_completion_ns_ = 0;
 
+    [[nodiscard]] std::uint32_t current_pin_sig() const noexcept;
     void configure_safety_registers();
     void refresh_status_from_rtl();
 };

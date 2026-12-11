@@ -49,6 +49,10 @@ if [ -x "${BUILD_DIR}/experiments/scalability/chronos_exp_scalability" ]; then
     "${BUILD_DIR}/experiments/scalability/chronos_exp_scalability" --output-dir results/raw
 fi
 
+if [ -x "${BUILD_DIR}/experiments/integrated/chronos_exp_integrated" ]; then
+    "${BUILD_DIR}/experiments/integrated/chronos_exp_integrated" --output-dir results/raw
+fi
+
 if [ -f "third_party/oss-cad-suite/environment" ]; then
     # shellcheck disable=SC1091
     source "third_party/oss-cad-suite/environment"
@@ -87,6 +91,10 @@ if [ -x "${PYTHON_BIN}" ]; then
     if [ -f "results/raw/e23_e24_scalability_summary.json" ]; then
         "${PYTHON_BIN}" analysis/plotting/plot_phase8_hpc.py
     fi
+    if [ -f "results/raw/e26_e33_integrated_summary.json" ]; then
+        "${PYTHON_BIN}" analysis/plotting/plot_phase9_integrated.py
+        "${PYTHON_BIN}" analysis/python/generate_experiment_tables.py
+    fi
     "${PYTHON_BIN}" -m pytest \
         tests/unit/test_phase1_outputs.py \
         tests/unit/test_phase2_outputs.py \
@@ -94,7 +102,8 @@ if [ -x "${PYTHON_BIN}" ]; then
         tests/unit/test_phase5_outputs.py \
         tests/unit/test_phase6_outputs.py \
         tests/unit/test_phase7_outputs.py \
-        tests/unit/test_phase8_outputs.py -v
+        tests/unit/test_phase8_outputs.py \
+        tests/unit/test_phase9_outputs.py -v
 else
     echo "[WARN] .venv not found; skipping Python plotting and schema checks."
 fi

@@ -31,10 +31,10 @@ class CoolingActuatorDevs : public cadmium::Atomic<CoolingActuatorDevsState> {
     cadmium::Port<ActuatorCommandMsg> in_command;
     cadmium::Port<PlantActuationMsg> out_plant_actuation;
 
-    explicit CoolingActuatorDevs(const std::string& id,
+    explicit CoolingActuatorDevs(const std::string& component_id,
                                  models::ActuatorParameters params = models::ActuatorParameters{})
         : cadmium::Atomic<CoolingActuatorDevsState>(
-              id, CoolingActuatorDevsState{models::CoolingActuator(params), false, {}}) {
+              component_id, CoolingActuatorDevsState{models::CoolingActuator(params), false, {}}) {
         in_command = addInPort<ActuatorCommandMsg>("in_command");
         out_plant_actuation = addOutPort<PlantActuationMsg>("out_plant_actuation");
     }

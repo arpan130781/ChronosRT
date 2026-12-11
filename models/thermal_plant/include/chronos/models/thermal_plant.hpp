@@ -15,6 +15,11 @@ namespace chronos::models {
  * Default values are initial educational simulation parameters, not measured
  * properties of physical industrial equipment.
  */
+enum class CoolingModelMode : std::uint8_t {
+    ActiveConstantPower = 0U,      ///< Idealized active refrigeration sink (-P_cool * u, can cool below T_amb)
+    ConvectiveAmbientLimited = 1U  ///< Physical forced-air fan conductance (-G_fan * u * max(0, T - T_amb) >= T_amb)
+};
+
 struct ThermalParameters {
     double ambient_temp_c = 25.0;          ///< T_amb [degC]
     double initial_temp_c = 25.0;          ///< T(0) [degC]
@@ -22,9 +27,11 @@ struct ThermalParameters {
     double thermal_resistance_k_w = 0.5;   ///< R_th [K/W]
     double thermal_capacitance_j_k = 200.0; ///< C_th [J/K]
     double nominal_heat_power_w = 60.0;    ///< P_heat [W]
-    double max_cooling_power_w = 100.0;    ///< P_cool [W]
+    double max_cooling_power_w = 100.0;    ///< P_cool [W] (used in ActiveConstantPower mode)
     double warning_threshold_c = 45.0;     ///< Warning threshold [degC]
     double critical_threshold_c = 55.0;    ///< Critical threshold [degC]
+    double fan_conductance_w_per_k = 5.0;  ///< Max convective conductance G_fan [W/K] in ConvectiveAmbientLimited
+    CoolingModelMode cooling_mode = CoolingModelMode::ActiveConstantPower;
 };
 
 /**

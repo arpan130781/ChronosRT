@@ -32,6 +32,7 @@ void ThermalPlant::validate_parameters(const ThermalParameters& params) {
     require_finite(params.max_cooling_power_w, "max_cooling_power_w");
     require_finite(params.warning_threshold_c, "warning_threshold_c");
     require_finite(params.critical_threshold_c, "critical_threshold_c");
+    require_finite(params.fan_conductance_w_per_k, "fan_conductance_w_per_k");
 
     if (params.thermal_resistance_k_w <= 0.0) {
         throw std::invalid_argument("thermal_resistance_k_w must be strictly positive");
@@ -44,6 +45,9 @@ void ThermalPlant::validate_parameters(const ThermalParameters& params) {
     }
     if (params.max_cooling_power_w < 0.0) {
         throw std::invalid_argument("max_cooling_power_w must be non-negative");
+    }
+    if (params.fan_conductance_w_per_k < 0.0) {
+        throw std::invalid_argument("fan_conductance_w_per_k must be non-negative");
     }
     if (params.warning_threshold_c > params.critical_threshold_c) {
         throw std::invalid_argument("warning_threshold_c must not exceed critical_threshold_c");
@@ -161,6 +165,11 @@ double ThermalPlant::equilibrium_temperature(double ambient_temp_c,
     require_finite(ambient_temp_c, "ambient_temp_c");
     require_finite(heat_power_w, "heat_power_w");
     const double u = clamp_command(cooling_command);
+    if (params_.cooling_mode == CoolingModelMode::ConvectiveAmbientLimited) {
+        const double total_conductance =
+            (1.0 / params_.thermal_resistance_k_w) + params_.fan_conductance_w_per_k * u;
+        return ambient_temp_c + (heat_power_w / total_conductance);
+    }
     return ambient_temp_c +
            params_.thermal_resistance_k_w * (heat_power_w - params_.max_cooling_power_w * u);
 }
@@ -175,6 +184,17 @@ double ThermalPlant::analytical_temperature_after(double t0_temp_c,
     }
     validate_inputs(inputs);
 
+    if (params_.cooling_mode == CoolingModelMode::ConvectiveAmbientLimited) {
+        const double u = clamp_command(inputs.cooling_command);
+        const double g_base = 1.0 / params_.thermal_resistance_k_w;
+        const double g_tot =
+            (t0_temp_c >= inputs.ambient_temp_c) ? (g_base + params_.fan_conductance_w_per_k * u)
+                                                 : g_base;
+        const double t_inf = inputs.ambient_temp_c + (inputs.heat_power_w / g_tot);
+        const double tau_eff = params_.thermal_capacitance_j_k / g_tot;
+        return t0_temp_c + (t_inf - t0_temp_c) * (-std::expm1(-dt_s / tau_eff));
+    }
+
     const double t_inf =
         equilibrium_temperature(inputs.ambient_temp_c, inputs.heat_power_w, inputs.cooling_command);
     const double tau = time_constant_s();
@@ -187,6 +207,11 @@ double ThermalPlant::derivative_c_per_s(double temp_c, const ThermalInputs& inpu
     validate_inputs(inputs);
     const double u = clamp_command(inputs.cooling_command);
     const double heat_loss_w = (temp_c - inputs.ambient_temp_c) / params_.thermal_resistance_k_w;
+    if (params_.cooling_mode == CoolingModelMode::ConvectiveAmbientLimited) {
+        const double delta_t_pos = std::max(0.0, temp_c - inputs.ambient_temp_c);
+        const double fan_w = params_.fan_conductance_w_per_k * u * delta_t_pos;
+        return (inputs.heat_power_w - heat_loss_w - fan_w) / params_.thermal_capacitance_j_k;
+    }
     const double cooling_w = params_.max_cooling_power_w * u;
     return (inputs.heat_power_w - heat_loss_w - cooling_w) / params_.thermal_capacitance_j_k;
 }

@@ -222,11 +222,17 @@ int main() {
             }
         }
     }
-    const std::size_t n_cmp = std::min(ta.size(), tabs.size());
-    for (std::size_t i = 0U; i < n_cmp; ++i) {
-        if (ta[i].safety_state != tabs[i].safety_state ||
-            std::abs(ta[i].effective_duty - tabs[i].effective_duty) > 1e-6) {
-            ++e25_rtl_mismatches;
+    std::size_t ri = 0U, ai = 0U;
+    const core::SimTimeNs end_ns = core::seconds_to_ns(e25_camp.duration_s);
+    for (core::SimTimeNs b = 0; b < end_ns; b += e25_devs_cfg.sample_period_ns) {
+        const core::SimTimeNs b_end = b + e25_devs_cfg.sample_period_ns;
+        while (ri + 1U < ta.size() && ta[ri + 1U].time_ns < b_end) ++ri;
+        while (ai + 1U < tabs.size() && tabs[ai + 1U].time_ns < b_end) ++ai;
+        if (ri < ta.size() && ai < tabs.size() && ta[ri].time_ns >= b && tabs[ai].time_ns >= b) {
+            if (ta[ri].safety_state != tabs[ai].safety_state ||
+                std::abs(ta[ri].effective_duty - tabs[ai].effective_duty) > 1e-6) {
+                ++e25_rtl_mismatches;
+            }
         }
     }
 

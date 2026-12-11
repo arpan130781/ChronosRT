@@ -43,9 +43,11 @@ visualization/javafx/build/
 third_party/
 oss-cad-suite/
 
-# Generated experiment raw outputs (keep tracked summaries separately)
+# Generated experiment raw & provenance-rendered outputs (keep tracked plots & synthesis logs)
 results/raw/*
 !results/raw/.gitkeep
+results/processed/experiment_master_registry.json
+results/processed/generated_tables.md
 results/waveforms/*
 !results/waveforms/.gitkeep
 results/synthesis_reports/*.fs

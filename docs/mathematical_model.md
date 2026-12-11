@@ -40,9 +40,10 @@ Using $T_{\text{amb}} = 25^\circ\text{C}$, $T(0) = 25^\circ\text{C}$, $T_{\text{
 - Explicit Forward Euler amplifies $|1 - \Delta t/\tau_{\text{th}}|$ unless $\Delta t < 2\tau_{\text{th}} = 200\,\text{s}$ (oscillatory for $\Delta t > 100\,\text{s}$).
 - Exact exponential analytical stepping is **unconditionally stable** for any $\Delta t \ge 0$ and preserves exact semigroup composition across arbitrary event intervals—making it ideal for event-driven DEVS steps in Module D!
 
-### 4. Model Limitations
+### 4. Model Limitations & Cooling Abstraction Modes (`CoolingModelMode`)
 - Single-node lumped thermal mass ignores spatial hot spots, PCB-to-air gradients, and transport delay.
-- Active linear cooling term $-P_{\text{cool}} u$ assumes refrigerated/heat-pump extraction capable of pulling $T < T_{\text{amb}}$; an ambient-air fan model would instead modulate $R_{\text{th}}(u)$ or scale cooling by $\max(0, T - T_{\text{amb}})$.
+- **Active Refrigeration (`CoolingModelMode::ActiveConstantPower`, default):** Cooling power `-P_cool * u` can pull enclosure temperature below `T_amb` (e.g., `11.03 °C` under sustained `u = 1.0` fail-safe with `T_amb = 25 °C`). ChronosRT retains this linear term for exact analytical exponential verification (`E01`–`E05`) and treats it strictly as an active-sink mathematical abstraction.
+- **Physical Ambient-Limited Fan (`CoolingModelMode::ConvectiveAmbientLimited`, Phase 10):** Models forced-air cooling whose heat removal scales linearly with `(T - T_amb)` when `T > T_amb` (`q_fan = k_fan * u * max(0, T - T_amb)`), guaranteeing physically bounded steady temperature `T >= T_amb` (verified in `E26`: `33.44 °C >= 25.0 °C` at `u = 1.0`, `k_fan = 5.0 W/K`).
 - Actuator rate limits and fan spin-up inertia are omitted at Level 1.
 
 ---

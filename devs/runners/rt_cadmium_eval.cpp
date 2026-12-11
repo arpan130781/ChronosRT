@@ -49,8 +49,8 @@ std::ostream& operator<<(std::ostream& os, const RtTickerState& s) {
  */
 class RtThermalTicker : public cadmium::Atomic<RtTickerState> {
   public:
-    explicit RtThermalTicker(const std::string& id, std::chrono::steady_clock::time_point t0)
-        : cadmium::Atomic<RtTickerState>(id, RtTickerState{}) {
+    explicit RtThermalTicker(const std::string& component_id, std::chrono::steady_clock::time_point t0)
+        : cadmium::Atomic<RtTickerState>(component_id, RtTickerState{}) {
         state.t0 = t0;
     }
 
@@ -77,8 +77,8 @@ class RtThermalTop : public cadmium::Coupled {
   public:
     std::shared_ptr<RtThermalTicker> ticker;
 
-    explicit RtThermalTop(const std::string& id, std::chrono::steady_clock::time_point t0)
-        : cadmium::Coupled(id) {
+    explicit RtThermalTop(const std::string& component_id, std::chrono::steady_clock::time_point t0)
+        : cadmium::Coupled(component_id) {
         ticker = addComponent<RtThermalTicker>("rt_thermal_ticker", t0);
     }
 };

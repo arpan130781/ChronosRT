@@ -1,5 +1,6 @@
 #include "chronos/models/controllers.hpp"
 #include "chronos/models/cooling_actuator.hpp"
+#include "chronos/models/frozen_sensor_monitor.hpp"
 #include "chronos/models/temperature_sensor.hpp"
 #include "chronos/models/thermal_plant.hpp"
 
@@ -194,4 +195,119 @@ TEST_CASE("OpenLoopController rejects invalid duty NaN and clamps range", "[cont
     ol.set_duty(1.8);
     REQUIRE(ol.fixed_duty() == Approx(1.0));
     REQUIRE_THROWS_AS(OpenLoopController{NAN}, std::invalid_argument);
+}
+
+TEST_CASE("PIController rejects duplicate/out-of-order packets while supporting reset & wraparound",
+          "[controller][packets]") {
+    PIParameters pp;
+    pp.setpoint_c = 35.0;
+    pp.kp = 0.20;
+    pp.ki = 0.05;
+    pp.sample_time_s = 0.05;
+    pp.stale_timeout_s = 0.50;
+    PIController pi(pp);
+
+    // 1. Accept initial sample seq=UINT64_MAX-1 at t=0.05s
+    const auto max_u64 = std::numeric_limits<std::uint64_t>::max();
+    const auto d0 = pi.update(0.05, TemperatureReading{0.05, 36.0, 0, true, max_u64 - 1ULL});
+    REQUIRE(d0.health == ControllerHealth::Normal);
+
+    // 2. Accept forward 64-bit wraparound: UINT64_MAX -> 0 -> 1
+    const auto d1 = pi.update(0.10, TemperatureReading{0.10, 36.2, 0, true, max_u64});
+    REQUIRE(d1.health == ControllerHealth::Normal);
+    const auto d2 = pi.update(0.15, TemperatureReading{0.15, 36.5, 0, true, 0ULL});
+    REQUIRE(d2.health == ControllerHealth::Normal);
+    const auto d3 = pi.update(0.20, TemperatureReading{0.20, 36.8, 0, true, 1ULL});
+    REQUIRE(d3.health == ControllerHealth::Normal);
+    const auto d4 = pi.update(0.25, TemperatureReading{0.25, 37.0, 0, true, 10ULL});
+    REQUIRE(d4.health == ControllerHealth::Normal);
+    const double saved_i = pi.integral_state();
+    const double saved_duty = d4.duty_command;
+
+    // 3. Reject duplicate within fresh window without perturbing integral or last_sequence
+    const auto dup = pi.update(0.30, TemperatureReading{0.25, 42.0, 0, true, 10ULL});
+    REQUIRE(dup.health == ControllerHealth::DuplicatePacketRejected);
+    REQUIRE(dup.duty_command == Approx(saved_duty));
+    REQUIRE(pi.integral_state() == Approx(saved_i));
+
+    // 4. Reject out-of-order earlier sequence / timestamp
+    const auto ooo = pi.update(0.35, TemperatureReading{0.20, 42.0, 0, true, 9ULL});
+    REQUIRE(ooo.health == ControllerHealth::OutOfOrderPacketRejected);
+    REQUIRE(ooo.duty_command == Approx(saved_duty));
+    REQUIRE(pi.integral_state() == Approx(saved_i));
+
+    // 5. Accept explicit sequence reset (seq=1 with strictly newer capture timestamp)
+    const auto rst = pi.update(0.40, TemperatureReading{0.40, 37.2, 0, true, 1ULL});
+    REQUIRE(rst.health == ControllerHealth::Normal);
+    REQUIRE(pi.packet_stats().sequence_resets == 1ULL);
+
+    // 6. Reject delayed pre-reset packet whose timestamp is older than post-reset epoch
+    const auto old_epoch = pi.update(0.45, TemperatureReading{0.35, 39.0, 0, true, 200ULL});
+    REQUIRE(old_epoch.health == ControllerHealth::OutOfOrderPacketRejected);
+
+    // 7. Reject stale delayed first packet when age > stale_timeout_s even with forward sequence
+    const auto stale = pi.update(1.20, TemperatureReading{0.45, 37.5, 0, true, 2ULL});
+    REQUIRE(stale.health == ControllerHealth::StaleSensorFallback);
+    REQUIRE(stale.duty_command == Approx(pp.safe_fallback_duty));
+    REQUIRE(pi.packet_stats().rejected_duplicate == 1ULL);
+    REQUIRE(pi.packet_stats().rejected_out_of_order == 2ULL);
+    REQUIRE(pi.packet_stats().rejected_stale == 1ULL);
+}
+
+TEST_CASE("PIController integrates actual elapsed time under irregular arrivals", "[controller][dt]") {
+    PIParameters pp;
+    pp.setpoint_c = 35.0;
+    pp.kp = 0.0;
+    pp.ki = 0.20;
+    pp.sample_time_s = 0.05;
+    pp.stale_timeout_s = 1.0;
+    PIController pi(pp);
+
+    // Constant +2.0 K error over irregular timestamps: t = 0.0, 0.05, 0.25, 0.45 (total elapsed = 0.45 s)
+    (void)pi.update(0.00, TemperatureReading{0.00, 37.0, 0, true, 1U});
+    REQUIRE(pi.last_dt_s() == Approx(0.0));
+    (void)pi.update(0.05, TemperatureReading{0.05, 37.0, 0, true, 2U});
+    REQUIRE(pi.last_dt_s() == Approx(0.05));
+    (void)pi.update(0.25, TemperatureReading{0.25, 37.0, 0, true, 3U});
+    REQUIRE(pi.last_dt_s() == Approx(0.20));
+    (void)pi.update(0.45, TemperatureReading{0.45, 37.0, 0, true, 4U});
+    REQUIRE(pi.last_dt_s() == Approx(0.20));
+    REQUIRE(pi.integral_state() == Approx(0.20 * 2.0 * 0.45).margin(1e-12));
+}
+
+TEST_CASE("FrozenSensorMonitor distinguishes frozen sensors from equilibrium via dual & residual checks",
+          "[sensor][frozen]") {
+    chronos::models::FrozenMonitorConfig cfg;
+    cfg.discrepancy_persist_count = 3U;
+    cfg.flat_persist_count = 5U;
+    cfg.excitation_min_delta_c = 1.0;
+    cfg.residual_threshold_c = 1.5;
+    chronos::models::FrozenSensorMonitor mon(cfg);
+
+    // Steady equilibrium (T=25C with cooling canceling heat? No, test quiet equilibrium at P_heat=60W, u=0.6 -> equilibrium 25C)
+    cfg.plant_params.nominal_heat_power_w = 60.0;
+    chronos::models::FrozenSensorMonitor mon_eq(cfg);
+    for (int i = 0; i < 20; ++i) {
+        const double t = 0.5 * i;
+        const TemperatureReading r{t, 25.0, 0, true, static_cast<std::uint64_t>(i + 1)};
+        const auto d_st = mon_eq.update_dual(r, r);
+        const auto r_st = mon_eq.update_residual(t, r, 0.60);
+        REQUIRE_FALSE(d_st.dual_discrepancy_fault);
+        REQUIRE_FALSE(r_st.residual_frozen_fault);
+    }
+
+    // Now heat turns on (u=0.0): true plant warms > 29C while frozen sensor stays at 25.0C
+    chronos::models::ThermalPlant plant(cfg.plant_params);
+    bool dual_tripped = false;
+    bool residual_tripped = false;
+    for (int i = 0; i < 60; ++i) {
+        const double t = 0.5 * i;
+        const TemperatureReading frozen{t, 25.0, 0, true, static_cast<std::uint64_t>(i + 1)};
+        const TemperatureReading healthy{t, plant.state().temperature_c, 0, true, static_cast<std::uint64_t>(i + 1)};
+        dual_tripped = dual_tripped || mon.update_dual(frozen, healthy).dual_discrepancy_fault;
+        residual_tripped = residual_tripped || mon.update_residual(t, frozen, 0.0).residual_frozen_fault;
+        plant.step(0.5, chronos::models::ThermalInputs{25.0, 60.0, 0.0});
+    }
+    REQUIRE(dual_tripped);
+    REQUIRE(residual_tripped);
 }

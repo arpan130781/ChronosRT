@@ -19,7 +19,7 @@ top.sv
  ├── counter.sv             (Reusable saturation/wrap-safe synchronous counter primitive)
  ├── pwm.sv                 (10-bit 0..1000 counter PWM with safe-duty override mux)
  ├── watchdog.sv            (Heartbeat missing-pulse monitor driven by clock enable)
- ├── deadline_monitor.sv    (Task start-to-complete cycle counter against deadline limit)
+ ├── deadline_monitor.sv    (Associative 8-slot job_id[7:0] release-to-completion deadline monitor)
  ├── threshold_comparator.sv (Signed Q8.8 warning/critical & invalid-sensor comparator)
  ├── fault_latch.sv         (Sticky fault flag latching with priority-safe clear logic)
  └── safety_fsm.sv          (4-state deterministic supervisor FSM driving override control)
@@ -107,21 +107,21 @@ top.sv
 All results below are **tool-derived synthesis, placement, routing, and static timing estimates** from OSS CAD Suite (`2026-12-09`) via `fpga/synthesis/run_fpga_flow.sh` (NOT physical board measurements):
 
 - **Target Device & Part:** Gowin `GW1NR-LV9QN88PC6/I5` (`family = GW1N-9C`, Sipeed Tang Nano 9K constraint profile `fpga/constraints/tangnano9k.cst`)
-- **Toolchain Versions:** `Yosys 0.71+220` (`slang`), `nextpnr-himbaechel 0.11.1-147-g4a262a28`, `gowin_pack` (`apycula`)
+- **Toolchain Versions:** `Yosys 0.71+220` (`slang`), `nextpnr-himbaechel` (`nextpnr_pnr.log`), `gowin_pack` (`apycula`)
 - **Primary Clock Constraint:** `clk_sys = 27.00 MHz` (`37.037 ns` period, Pin `52`, `LVCMOS33`)
-- **Post-Route Resource Utilization (`results/synthesis_reports/top_tangnano9k_timing.json`):**
-  - `LUT4`: **`602 / 8640`** (`6.97%` post-routing; pre-route packing `714 / 8640`, `8%`)
-  - `ALU`: **`324 / 6480`** (`5.00%`)
-  - `DFF`: **`355 / 6480`** (`5.48%`)
-  - `MUX2_LUT5`: **`33 / 4320`** (`0.76%`)
-  - `IOB`: **`17 / 71`** (`23.94%`, Banks 2/3 split `LVCMOS33` / `LVCMOS18`)
+- **Post-Route Resource Utilization (`results/synthesis_reports/nextpnr_pnr.log`, Phase 11 unique-ID associative 8-slot `deadline_monitor`):**
+  - `LUT4`: **`2670 / 8640`** (`30%`)
+  - `MUX2_LUT5 / LUT6 / LUT7 / LUT8`: **`720 / 4320`** (`16%`), **`334 / 2160`** (`15%`), **`160 / 1080`** (`14%`), **`52 / 1080`** (`4%`)
+  - `ALU`: **`600 / 6480`** (`9%`)
+  - `DFF`: **`574 / 6480`** (`8%`)
+  - `IOB`: **`17 / 71`** (`23%`, Banks 2/3 split `LVCMOS33` / `LVCMOS18`)
   - `GSR`: **`1 / 1`** (`100%`)
   - `BSRAM / DSP`: `0 / 26`, `0 / 20`
 - **Static Timing Analysis (STA):**
   - **Timing Closure:** **PASS at `27.00 MHz`**
-  - **Estimated Achievable Clock ($F_{\max}$):** **`60.91 MHz`** (`60.905 MHz` JSON; pre-route estimate `81.79 MHz`)
-  - **Critical Path Delay:** **`16.42 ns`** (`9.99 ns` logic + `6.43 ns` routing) from `req_duty` register (`req_duty_DFFRE_Q_5`) through duty clamp/safety arbitration into `u_pwm.pwm_o_DFFR_Q.D` (`setup 0.40 ns`)
-  - **Worst Setup Slack:** **`+20.62 ns`** (`[20618, 21396) ps` bin in `nextpnr-himbaechel` histogram)
+  - **Estimated Achievable Clock ($F_{\max}$):** **`48.11 MHz`** (pre-route estimate `72.19 MHz`)
+  - **Critical Path Delay:** **`20.78 ns`** (`7.12 ns` logic + `13.66 ns` routing) from `u_deadline_mon.expired_q_DFFR_Q_3` / `u_reg_bank` into `u_deadline_mon.job_id_q_DFFRE_Q_13.D` (`setup 0.40 ns`)
+  - **Worst Setup Slack:** **`+16.25 ns`** (`[16252, 17200) ps` minimum bin in `nextpnr-himbaechel` histogram)
 
 ---
 

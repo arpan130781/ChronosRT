@@ -144,7 +144,7 @@ int main() {
             {},
             false},
         devs::ScheduledFaultItem{
-            devs::FaultCommandMsg{core::seconds_to_ns(4.5), 2U, devs::FaultTarget::Sensor,
+            devs::FaultCommandMsg{core::seconds_to_ns(4.5), 1U, devs::FaultTarget::Sensor,
                                   devs::FaultAction::SensorHealthy, 0.0},
             {},
             false},
@@ -178,17 +178,25 @@ int main() {
     {
         std::ofstream cl_csv(out_dir / "e20_closed_loop_devs_comparison.csv");
         cl_csv << "time_s,abs_temp_c,rtl_temp_c,abs_state,rtl_state,abs_duty_norm,rtl_duty_norm,abs_faults,rtl_faults\n";
-        const std::size_t n = std::min(abs_tele.size(), rtl_tele.size());
-        for (std::size_t i = 0; i < n; ++i) {
-            const auto& a = abs_tele[i];
-            const auto& r = rtl_tele[i];
+        std::size_t ai = 0U, ri = 0U;
+        for (core::SimTimeNs b = 0; b < core::seconds_to_ns(10.0); b += core::ms_to_ns(50)) {
+            const core::SimTimeNs b_end = b + core::ms_to_ns(50);
+            while (ai + 1U < abs_tele.size() && abs_tele[ai + 1U].time_ns < b_end) ++ai;
+            while (ri + 1U < rtl_tele.size() && rtl_tele[ri + 1U].time_ns < b_end) ++ri;
+            if (ai >= abs_tele.size() || ri >= rtl_tele.size() ||
+                abs_tele[ai].time_ns < b || rtl_tele[ri].time_ns < b) {
+                continue;
+            }
+            const auto& a = abs_tele[ai];
+            const auto& r = rtl_tele[ri];
             const double diff_c = std::abs(a.temperature_c - r.temperature_c);
             max_temp_diff_c = std::max(max_temp_diff_c, diff_c);
-            if (a.safety_state != r.safety_state || a.override_active != r.override_active ||
+            if (r.time_ns < a.time_ns || a.safety_state != r.safety_state ||
+                a.override_active != r.override_active ||
                 std::abs(a.effective_duty - r.effective_duty) > 1e-6) {
                 ++closed_loop_mismatches;
             }
-            cl_csv << std::fixed << std::setprecision(6) << core::ns_to_seconds(a.time_ns) << ","
+            cl_csv << std::fixed << std::setprecision(6) << core::ns_to_seconds(b) << ","
                    << a.temperature_c << "," << r.temperature_c << ","
                    << static_cast<int>(a.safety_state) << "," << static_cast<int>(r.safety_state) << ","
                    << a.effective_duty << "," << r.effective_duty << ","
@@ -272,7 +280,7 @@ int main() {
             root.simulate(sim_limit_s);
             root.stop();
         });
-        const auto cyc_hyb = sys_hyb->control_safety->safety_rtl->current_state().rtl->time_sync().stats().total_cycles;
+        const auto cyc_hyb = sys_hyb->control_safety->safety->current_state().rtl->time_sync().stats().total_cycles;
         bench_rows.push_back({"Hybrid RTL DEVS (100 kHz)", horizon_s, ms_hyb, cyc_hyb,
                               static_cast<double>(cyc_hyb) / (ms_hyb * 1e-3),
                               horizon_s / (ms_hyb * 1e-3), 10'000, 30'000});
@@ -285,7 +293,7 @@ int main() {
             root.simulate(sim_limit_s);
             root.stop();
         });
-        const auto cyc_acc = sys_cyc->control_safety->safety_rtl->current_state().rtl->time_sync().stats().total_cycles;
+        const auto cyc_acc = sys_cyc->control_safety->safety->current_state().rtl->time_sync().stats().total_cycles;
         bench_rows.push_back({"Cycle-Accurate MMIO (25 MHz)", horizon_s, ms_cyc, cyc_acc,
                               static_cast<double>(cyc_acc) / (ms_cyc * 1e-3),
                               horizon_s / (ms_cyc * 1e-3), 40, 120});
@@ -303,7 +311,7 @@ int main() {
             root.simulate(sim_limit_s);
             root.stop();
         });
-        const auto cyc_spi = sys_spi->control_safety->safety_rtl->current_state().rtl->time_sync().stats().total_cycles;
+        const auto cyc_spi = sys_spi->control_safety->safety->current_state().rtl->time_sync().stats().total_cycles;
         bench_rows.push_back({"Cycle-Accurate SPI Mode-0 (25 MHz)", horizon_s, ms_spi, cyc_spi,
                               static_cast<double>(cyc_spi) / (ms_spi * 1e-3),
                               horizon_s / (ms_spi * 1e-3), 40, 9600});

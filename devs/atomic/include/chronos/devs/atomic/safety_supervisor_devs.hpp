@@ -4,6 +4,7 @@
 #include "chronos/core/simulation_clock.hpp"
 #include "chronos/devs/fault_tracker.hpp"
 #include "chronos/devs/messages.hpp"
+#include "chronos/devs/safety_input_sequencer.hpp"
 #include "chronos/models/safety_supervisor_ref.hpp"
 
 #include <cadmium/core/modeling/atomic.hpp>
@@ -11,24 +12,27 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <deque>
 #include <limits>
 #include <ostream>
 #include <string>
 
 namespace chronos::devs {
 
+struct PendingSafetyEmission {
+    core::SimTimeNs emit_at_ns = 0;
+    models::SafetyStatus status{};
+    double temp_c = 25.0;
+    double setpoint_c = 35.0;
+    double req_duty_norm = 0.0;
+};
+
 struct SafetySupervisorDevsState {
     models::SafetySupervisorRef ref;
     core::SimTimeNs now_ns = 0;
-    std::int16_t latest_temp_q8_8 = 0x1900;
-    double latest_temp_c = 25.0;
-    bool latest_sensor_valid = true;
-    std::uint16_t latest_req_duty_pm = 0U;
-    double latest_setpoint_c = 35.0;
-    bool sw_fault_active = false;
-    bool pending_emit = false;
+    SafetyLatchState latch{};
+    std::deque<PendingSafetyEmission> pending_outputs{};
     models::SafetyStatus last_status{};
-    ActiveFaultSet active_sw_fault_ids{};
 
     [[nodiscard]] models::SafetyInputs make_inputs(core::SimTimeNs t_ns,
                                                    bool hb_kick = false,
@@ -38,13 +42,13 @@ struct SafetySupervisorDevsState {
                                                    bool s_reset = false) const noexcept {
         models::SafetyInputs in;
         in.current_time_s = core::ns_to_seconds(t_ns);
-        in.temp_q8_8 = latest_temp_q8_8;
-        in.sensor_valid = latest_sensor_valid;
-        in.requested_duty_per_mille = latest_req_duty_pm;
+        in.temp_q8_8 = latch.latest_temp_q8_8;
+        in.sensor_valid = latch.latest_sensor_valid;
+        in.requested_duty_per_mille = latch.latest_req_duty_pm;
         in.heartbeat_kick = hb_kick;
         in.task_start = t_start;
         in.task_done = t_done;
-        in.sw_fault_inject = sw_fault_active;
+        in.sw_fault_inject = latch.sw_fault_active;
         in.clear_faults = clr_faults;
         in.soft_reset = s_reset;
         return in;
@@ -70,10 +74,10 @@ class SafetySupervisorDevs : public cadmium::Atomic<SafetySupervisorDevsState> {
     cadmium::Port<ActuatorCommandMsg> out_actuator;
     cadmium::Port<TelemetryLogMsg> out_telemetry;
 
-    explicit SafetySupervisorDevs(const std::string& id,
+    explicit SafetySupervisorDevs(const std::string& component_id,
                                   models::SafetyConfig cfg = models::SafetyConfig{})
         : cadmium::Atomic<SafetySupervisorDevsState>(
-              id, SafetySupervisorDevsState{models::SafetySupervisorRef(cfg)}) {
+              component_id, SafetySupervisorDevsState{models::SafetySupervisorRef(cfg)}) {
         state.last_status = state.ref.status();
         in_sensor = addInPort<SensorSampleMsg>("in_sensor");
         in_command = addInPort<ControlCommandMsg>("in_command");
@@ -87,76 +91,38 @@ class SafetySupervisorDevs : public cadmium::Atomic<SafetySupervisorDevsState> {
     [[nodiscard]] const SafetySupervisorDevsState& current_state() const noexcept { return state; }
 
     void internalTransition(SafetySupervisorDevsState& s) const override {
-        if (s.pending_emit) {
-            s.pending_emit = false;
+        if (!s.pending_outputs.empty()) {
+            s.pending_outputs.pop_front();
             return;
         }
-        const double t_next_s = s.ref.next_timeout_time_s();
-        if (std::isfinite(t_next_s)) {
-            s.now_ns = std::max(s.now_ns, core::seconds_to_ns(t_next_s));
-            s.last_status = s.ref.evaluate(s.make_inputs(s.now_ns));
+        const std::int64_t t_next_ns = s.ref.next_timeout_ns();
+        if (t_next_ns >= 0) {
+            s.now_ns = std::max(s.now_ns, t_next_ns);
+            s.last_status = s.ref.evaluate_at_ns(s.now_ns, s.make_inputs(s.now_ns));
         }
     }
 
     void externalTransition(SafetySupervisorDevsState& s, double e) const override {
         s.now_ns += core::seconds_to_ns(std::max(0.0, e));
 
-        bool hb_kick = false;
-        bool t_start = false;
-        bool t_done = false;
-        bool clr_faults = false;
-        bool s_reset = false;
+        const auto steps = build_ordered_safety_steps(s.now_ns,
+                                                      s.latch,
+                                                      in_sensor->getBag(),
+                                                      in_command->getBag(),
+                                                      in_heartbeat->getBag(),
+                                                      in_ctrl->getBag(),
+                                                      in_fault->getBag());
 
-        for (const auto& sample : in_sensor->getBag()) {
-            s.latest_temp_q8_8 = sample.temp_q8_8;
-            s.latest_temp_c = sample.temperature_c;
-            s.latest_sensor_valid = sample.valid;
+        for (const auto& step : steps) {
+            s.last_status = s.ref.evaluate_at_ns(s.now_ns, step.inputs);
+            s.pending_outputs.push_back(PendingSafetyEmission{
+                s.now_ns,
+                s.last_status,
+                step.temp_c,
+                step.setpoint_c,
+                static_cast<double>(step.req_duty_pm) / 1000.0,
+            });
         }
-        for (const auto& cmd : in_command->getBag()) {
-            s.latest_req_duty_pm = cmd.duty_per_mille;
-            s.latest_setpoint_c = cmd.setpoint_c;
-        }
-        for (const auto& hb : in_heartbeat->getBag()) {
-            hb_kick = true;
-            t_start = t_start || hb.task_start;
-            t_done = t_done || hb.task_done;
-        }
-        for (const auto& ctrl : in_ctrl->getBag()) {
-            if (ctrl.has_setpoint) {
-                s.latest_setpoint_c = ctrl.setpoint_c;
-            }
-            clr_faults = clr_faults || ctrl.clear_faults;
-            s_reset = s_reset || ctrl.soft_reset;
-        }
-        for (const auto& f : in_fault->getBag()) {
-            if (f.target != FaultTarget::SafetySupervisor) {
-                continue;
-            }
-            if (f.action == FaultAction::SafetySwFault) {
-                if (f.param >= 0.5) {
-                    s.active_sw_fault_ids.activate(f.fault_id);
-                } else {
-                    s.active_sw_fault_ids.deactivate(f.fault_id);
-                }
-                s.sw_fault_active = s.active_sw_fault_ids.active();
-            } else if (f.action == FaultAction::SafetyClearFaults) {
-                if (f.fault_id == 0U) {
-                    s.active_sw_fault_ids.clear();
-                } else {
-                    s.active_sw_fault_ids.deactivate(f.fault_id);
-                }
-                s.sw_fault_active = s.active_sw_fault_ids.active();
-                clr_faults = true;
-            } else if (f.action == FaultAction::SafetySoftReset) {
-                s.active_sw_fault_ids.clear();
-                s.sw_fault_active = false;
-                s_reset = true;
-            }
-        }
-
-        s.last_status =
-            s.ref.evaluate(s.make_inputs(s.now_ns, hb_kick, t_start, t_done, clr_faults, s_reset));
-        s.pending_emit = true;
     }
 
     void confluentTransition(SafetySupervisorDevsState& s, double e) const override {
@@ -166,50 +132,52 @@ class SafetySupervisorDevs : public cadmium::Atomic<SafetySupervisorDevsState> {
     }
 
     void output(const SafetySupervisorDevsState& s) const override {
-        models::SafetyStatus st = s.last_status;
-        core::SimTimeNs emit_ns = s.now_ns;
-
-        if (!s.pending_emit) {
-            const double t_next_s = s.ref.next_timeout_time_s();
-            if (!std::isfinite(t_next_s)) {
+        PendingSafetyEmission em;
+        if (!s.pending_outputs.empty()) {
+            em = s.pending_outputs.front();
+        } else {
+            const std::int64_t t_next_ns = s.ref.next_timeout_ns();
+            if (t_next_ns < 0) {
                 return;
             }
-            emit_ns = std::max(s.now_ns, core::seconds_to_ns(t_next_s));
+            em.emit_at_ns = std::max(s.now_ns, t_next_ns);
             auto probe = s.ref;
-            st = probe.evaluate(s.make_inputs(emit_ns));
+            em.status = probe.evaluate_at_ns(em.emit_at_ns, s.make_inputs(em.emit_at_ns));
+            em.temp_c = s.latch.latest_temp_c;
+            em.setpoint_c = s.latch.latest_setpoint_c;
+            em.req_duty_norm = static_cast<double>(s.latch.latest_req_duty_pm) / 1000.0;
         }
 
         out_actuator->addMessage(ActuatorCommandMsg{
-            emit_ns,
-            st.effective_duty_per_mille,
-            st.effective_duty_norm,
-            st.state,
-            st.latched_faults,
-            st.override_active,
+            em.emit_at_ns,
+            em.status.effective_duty_per_mille,
+            em.status.effective_duty_norm,
+            em.status.state,
+            em.status.latched_faults,
+            em.status.override_active,
         });
         out_telemetry->addMessage(TelemetryLogMsg{
-            emit_ns,
+            em.emit_at_ns,
             getId(),
-            s.latest_temp_c,
-            s.latest_setpoint_c,
-            static_cast<double>(s.latest_req_duty_pm) / 1000.0,
-            st.effective_duty_norm,
-            st.state,
-            st.latched_faults,
-            st.override_active,
+            em.temp_c,
+            em.setpoint_c,
+            em.req_duty_norm,
+            em.status.effective_duty_norm,
+            em.status.state,
+            em.status.latched_faults,
+            em.status.override_active,
         });
     }
 
     [[nodiscard]] double timeAdvance(const SafetySupervisorDevsState& s) const override {
-        if (s.pending_emit) {
+        if (!s.pending_outputs.empty()) {
             return 0.0;
         }
-        const double t_next_s = s.ref.next_timeout_time_s();
-        if (!std::isfinite(t_next_s)) {
+        const std::int64_t t_next_ns = s.ref.next_timeout_ns();
+        if (t_next_ns < 0) {
             return std::numeric_limits<double>::infinity();
         }
-        const core::SimTimeNs rem_ns =
-            std::max<core::SimTimeNs>(0LL, core::seconds_to_ns(t_next_s) - s.now_ns);
+        const core::SimTimeNs rem_ns = std::max<core::SimTimeNs>(0LL, t_next_ns - s.now_ns);
         return core::ns_to_seconds(rem_ns);
     }
 };

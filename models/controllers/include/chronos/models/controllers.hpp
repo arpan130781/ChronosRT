@@ -12,7 +12,26 @@ namespace chronos::models {
 enum class ControllerHealth {
     Normal,
     InvalidSensorFallback,
-    StaleSensorFallback
+    StaleSensorFallback,
+    DuplicatePacketRejected,
+    OutOfOrderPacketRejected,
+    FrozenSensorDetected
+};
+
+enum class IntegrationDtPolicy {
+    ElapsedTime = 0,
+    FixedSamplePeriod = 1
+};
+
+struct PacketStreamState {
+    bool has_valid_sample = false;
+    double last_fresh_time_s = 0.0;
+    std::uint64_t last_sequence = 0U;
+    std::uint64_t rejected_invalid = 0U;
+    std::uint64_t rejected_stale = 0U;
+    std::uint64_t rejected_duplicate = 0U;
+    std::uint64_t rejected_out_of_order = 0U;
+    std::uint64_t sequence_resets = 0U;
 };
 
 struct ControlDecision {
@@ -70,13 +89,13 @@ class HysteresisController {
 
     [[nodiscard]] const HysteresisParameters& parameters() const noexcept { return params_; }
     [[nodiscard]] bool output_active() const noexcept { return cooling_on_; }
+    [[nodiscard]] const PacketStreamState& packet_stats() const noexcept { return stream_state_; }
 
   private:
     HysteresisParameters params_;
     bool cooling_on_ = false;
-    bool has_valid_sample_ = false;
-    double last_fresh_time_s_ = 0.0;
-    std::uint64_t last_sequence_ = 0U;
+    double last_duty_command_ = 0.0;
+    PacketStreamState stream_state_{};
 };
 
 struct PIParameters {
@@ -90,6 +109,7 @@ struct PIParameters {
     double ema_alpha = 1.0;         ///< Sensor EMA filter weight in (0, 1]; 1.0 disables filtering
     double stale_timeout_s = 1.0;   ///< Max allowed age of fresh sensor reading [s]
     double safe_fallback_duty = 1.0;///< Safe duty emitted when sensor invalid/stale
+    IntegrationDtPolicy integration_policy = IntegrationDtPolicy::ElapsedTime;
 };
 
 /**
@@ -118,15 +138,19 @@ class PIController {
 
     [[nodiscard]] const PIParameters& parameters() const noexcept { return params_; }
     [[nodiscard]] double integral_state() const noexcept { return integral_state_; }
+    [[nodiscard]] double last_dt_s() const noexcept { return last_dt_s_; }
+    [[nodiscard]] const PacketStreamState& packet_stats() const noexcept { return stream_state_; }
 
   private:
     PIParameters params_;
     double integral_state_ = 0.0;
     bool has_filter_state_ = false;
     double filtered_temp_c_ = 25.0;
-    bool has_valid_sample_ = false;
-    double last_fresh_time_s_ = 0.0;
-    std::uint64_t last_sequence_ = 0U;
+    bool has_last_update_time_ = false;
+    double last_update_time_s_ = 0.0;
+    double last_dt_s_ = 0.0;
+    double last_duty_command_ = 0.0;
+    PacketStreamState stream_state_{};
 };
 
 struct ControlTrajectorySample {

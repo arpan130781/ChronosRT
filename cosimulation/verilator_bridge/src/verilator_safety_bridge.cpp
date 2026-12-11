@@ -171,6 +171,10 @@ VerilatorSafetyBridge::VerilatorSafetyBridge(CoSimConfig cfg)
     : config_(std::move(cfg)),
       time_sync_(make_time_sync_config(config_)) {
     models::SafetySupervisorRef::validate_config(config_.safety_config);
+    // Validate representability of configured timers upfront to forbid silent truncation.
+    wdt_ticks_ = time_sync_.seconds_to_ticks(config_.safety_config.watchdog_timeout_s, false);
+    dl_ticks_ = time_sync_.seconds_to_ticks(config_.safety_config.deadline_limit_s, false);
+    init_settle_ns_ = core::seconds_to_ns(config_.safety_config.initialize_settle_s);
     if (config_.spi_half_div_cycles < 2U) {
         throw std::invalid_argument("spi_half_div_cycles must be >= 2 for oversampled Mode-0 SPI");
     }
@@ -187,11 +191,35 @@ VerilatorSafetyBridge::~VerilatorSafetyBridge() = default;
 VerilatorSafetyBridge::VerilatorSafetyBridge(VerilatorSafetyBridge&&) noexcept = default;
 VerilatorSafetyBridge& VerilatorSafetyBridge::operator=(VerilatorSafetyBridge&&) noexcept = default;
 
+std::uint32_t VerilatorSafetyBridge::current_pin_sig() const noexcept {
+    const BusSignals outs = backend_->outputs();
+    return (static_cast<std::uint32_t>(outs.safety_state_o) << 24U) |
+           (static_cast<std::uint32_t>(outs.override_active_o) << 23U) |
+           (static_cast<std::uint32_t>(outs.fault_flags_o) << 16U) |
+           static_cast<std::uint32_t>(outs.eff_duty_o);
+}
+
 void VerilatorSafetyBridge::step_cycles(std::uint64_t cycles) {
     const double exact_ns = time_sync_.clk_period_ns_exact();
     const std::uint64_t half_ps = std::max<std::uint64_t>(1ULL, static_cast<std::uint64_t>(std::llround(exact_ns * 500.0)));
+    const std::uint64_t base_cyc = time_sync_.stats().total_cycles;
     for (std::uint64_t i = 0U; i < cycles; ++i) {
         backend_->tick(half_ps);
+        if (capturing_transitions_) {
+            const std::uint32_t sig = current_pin_sig();
+            if (sig != prev_pin_sig_) {
+                prev_pin_sig_ = sig;
+                const BusSignals outs = backend_->outputs();
+                last_tx_transitions_.push_back(RtlPinTransitionEvent{
+                    time_sync_.ns_for_cycles(base_cyc + i + 1ULL),
+                    static_cast<models::SafetyState>(outs.safety_state_o),
+                    (outs.override_active_o != 0U),
+                    outs.eff_duty_o,
+                    static_cast<std::uint16_t>(outs.fault_flags_o),
+                    !in_final_flush_,
+                });
+            }
+        }
     }
     time_sync_.record_rtl_cycles(cycles);
 }
@@ -274,19 +302,22 @@ std::uint16_t VerilatorSafetyBridge::peek_reg(std::uint8_t addr) const {
 
 void VerilatorSafetyBridge::configure_safety_registers() {
     const auto& sc = config_.safety_config;
-    const std::uint16_t wdt_ticks = time_sync_.seconds_to_ticks(sc.watchdog_timeout_s);
-    const std::uint16_t dl_ticks = time_sync_.seconds_to_ticks(sc.deadline_limit_s);
+    wdt_ticks_ = time_sync_.seconds_to_ticks(sc.watchdog_timeout_s, false);
+    dl_ticks_ = time_sync_.seconds_to_ticks(sc.deadline_limit_s, false);
+    init_settle_ns_ = core::seconds_to_ns(sc.initialize_settle_s);
 
-    const std::uint16_t ctrl = reg::encode_ctrl_reg(true, sc.watchdog_enabled, sc.deadline_monitor_enabled, false, true);
+    const bool sup_en_init = (sc.initialize_settle_s <= 0.0);
+    const std::uint16_t ctrl =
+        reg::encode_ctrl_reg(sup_en_init, sc.watchdog_enabled, sc.deadline_monitor_enabled, false, true);
     write_reg(reg::kAddrCtrlReg, ctrl);
     write_reg(reg::kAddrWarnThresh, static_cast<std::uint16_t>(sc.warn_thresh_q8_8));
     write_reg(reg::kAddrCritThresh, static_cast<std::uint16_t>(sc.crit_thresh_q8_8));
     write_reg(reg::kAddrSafeDuty, sc.safe_duty_per_mille);
-    write_reg(reg::kAddrWdtTimeout, wdt_ticks);
-    write_reg(reg::kAddrDlLimit, dl_ticks);
+    write_reg(reg::kAddrWdtTimeout, wdt_ticks_);
+    write_reg(reg::kAddrDlLimit, dl_ticks_);
     write_reg(reg::kAddrTempIn, 0x1900U);
     write_reg(reg::kAddrReqDuty, 0U);
-    // Clear any spurious faults & align heartbeat kick at reset boundary
+    // Clear any spurious startup faults and kick watchdog cleanly.
     write_reg(reg::kAddrCmdCtrl, reg::encode_cmd_ctrl(true, false, false, true, false));
     step_cycles(2U);
 
@@ -314,25 +345,31 @@ void VerilatorSafetyBridge::reset(std::int64_t start_time_ns) {
         step_cycles(kDefaultInitSettleCycles + 2U);
     }
 
-    // Align to tick_ce boundary if using MMIO so virtual ticks align tightly with t=0
-    if (config_.bus_mode == CoSimBusMode::MmioDirect) {
-        const std::uint32_t max_wait = time_sync_.config().tick_ce_div + 2U;
-        for (std::uint32_t i = 0U; i < max_wait && !backend_->tick_ce(); ++i) {
-            step_cycles(1U);
-        }
-        write_reg(reg::kAddrCmdCtrl, reg::encode_cmd_ctrl(true, false, false, true, false));
-        step_cycles(2U);
+    // Align tick_ce boundary deterministically in both MMIO and SPI modes.
+    const std::uint32_t max_wait = time_sync_.config().tick_ce_div + 2U;
+    for (std::uint32_t i = 0U; i < max_wait && !backend_->tick_ce(); ++i) {
+        step_cycles(1U);
     }
+    write_reg(reg::kAddrCmdCtrl, reg::encode_cmd_ctrl(true, false, false, true, false));
+    step_cycles(2U);
 
-    // Re-zero logical time sync after startup configuration so t=0 aligns with DEVS start time
+    // Re-zero logical time sync after startup configuration so t=start_time_ns aligns cleanly.
     time_sync_.reset();
-    time_sync_.commit_cycles(0U, start_time_ns);
+    if (start_time_ns > 0) {
+        time_sync_.record_rtl_cycles(time_sync_.cycles_for_ns(start_time_ns));
+    }
+    time_sync_.commit_transaction(start_time_ns);
     init_start_ns_ = start_time_ns;
     last_heartbeat_ns_ = start_time_ns;
-    task_active_ = false;
-    task_dl_expired_ = false;
-    task_start_ns_ = start_time_ns;
+    last_arrival_ns_ = start_time_ns;
+    last_completion_ns_ = std::max(start_time_ns, time_sync_.stats().rtl_time_ns);
+    active_task_slots_.clear();
+    id_collision_count_ = 0U;
     prev_wdt_expired_ = false;
+    capturing_transitions_ = false;
+    in_final_flush_ = false;
+    last_tx_transitions_.clear();
+    prev_pin_sig_ = current_pin_sig();
     cached_status_ = models::SafetyStatus{};
     cached_status_.watchdog_timeout_count = 0U;
     cached_status_.override_activation_count = 0U;
@@ -367,36 +404,63 @@ const models::SafetyStatus& VerilatorSafetyBridge::evaluate(const models::Safety
 
 const models::SafetyStatus& VerilatorSafetyBridge::evaluate_at_ns(std::int64_t target_ns,
                                                                   const models::SafetyInputs& inputs) {
-    if (target_ns < time_sync_.stats().virtual_time_ns) {
+    if (target_ns < last_arrival_ns_) {
         throw std::invalid_argument("target_ns must be monotonic non-decreasing");
     }
 
-    // 1. Advance exact RTL cycles up to arrival timestamp of this event
+    last_tx_transitions_.clear();
+    prev_pin_sig_ = current_pin_sig();
+    capturing_transitions_ = true;
+    in_final_flush_ = false;
+
+    // 1. Advance idle RTL cycles up to arrival timestamp (serializing cleanly after any busy transaction).
     const std::uint64_t advance_cycles = time_sync_.plan_cycles_to_ns(target_ns);
     if (advance_cycles > 0ULL) {
         step_cycles(advance_cycles);
     }
 
     const std::uint64_t cyc_before_tx = time_sync_.stats().total_cycles;
+    const auto& sc = config_.safety_config;
 
     if (inputs.soft_reset) {
-        write_reg(reg::kAddrCmdCtrl, reg::encode_cmd_ctrl(true, false, false, true, true));
-        step_cycles(3U);
+        const bool sup_en = (sc.initialize_settle_s <= 0.0);
+        const std::uint16_t reset_ctrl = reg::encode_ctrl_reg(
+            sup_en, sc.watchdog_enabled, sc.deadline_monitor_enabled, false, true);
+        if (reset_ctrl != last_ctrl_reg_) {
+            write_reg(reg::kAddrCtrlReg, reset_ctrl);
+            last_ctrl_reg_ = reset_ctrl;
+        }
+        if (last_temp_q8_8_ != static_cast<std::int16_t>(0x1900)) {
+            write_reg(reg::kAddrTempIn, 0x1900U);
+            last_temp_q8_8_ = static_cast<std::int16_t>(0x1900);
+        }
+        if (last_req_duty_pm_ != 0U) {
+            write_reg(reg::kAddrReqDuty, 0U);
+            last_req_duty_pm_ = 0U;
+        }
+        write_reg(reg::kAddrCmdCtrl, reg::encode_cmd_ctrl(true, false, false, true, true, 0U));
+        in_final_flush_ = true;
+        // Step exactly 1 cycle so safety_fsm latches ST_INITIALIZE without completing settle prematurely.
+        step_cycles(1U);
+        in_final_flush_ = false;
+        capturing_transitions_ = false;
         init_start_ns_ = target_ns;
         last_heartbeat_ns_ = target_ns;
-        task_active_ = false;
-        task_dl_expired_ = false;
-        task_start_ns_ = target_ns;
+        active_task_slots_.clear();
+        id_collision_count_ = 0U;
         last_prop_cycles_ = static_cast<std::int64_t>(time_sync_.stats().total_cycles - cyc_before_tx);
-        time_sync_.commit_cycles(0U, target_ns);
+        time_sync_.commit_transaction(target_ns);
+        last_arrival_ns_ = target_ns;
+        last_completion_ns_ = std::max(target_ns, time_sync_.stats().rtl_time_ns);
         refresh_status_from_rtl();
         return cached_status_;
     }
 
-    // 2. Drive only changed configuration / input registers to model authentic bus traffic
-    const auto& sc = config_.safety_config;
+    // 2. Drive only changed configuration / input registers to model authentic bus traffic.
+    const bool settle_elapsed = (sc.initialize_settle_s <= 0.0) ||
+                                ((target_ns - init_start_ns_) >= init_settle_ns_);
     const std::uint16_t want_ctrl = reg::encode_ctrl_reg(
-        true, sc.watchdog_enabled, sc.deadline_monitor_enabled, inputs.sw_fault_inject, true);
+        settle_elapsed, sc.watchdog_enabled, sc.deadline_monitor_enabled, inputs.sw_fault_inject, true);
     if (want_ctrl != last_ctrl_reg_) {
         write_reg(reg::kAddrCtrlReg, want_ctrl);
         last_ctrl_reg_ = want_ctrl;
@@ -416,41 +480,74 @@ const models::SafetyStatus& VerilatorSafetyBridge::evaluate_at_ns(std::int64_t t
     if (inputs.heartbeat_kick) {
         last_heartbeat_ns_ = target_ns;
     }
-    if (inputs.task_start) {
-        task_active_ = true;
-        task_dl_expired_ = false;
-        task_start_ns_ = target_ns;
-    }
-    if (inputs.task_done) {
-        task_active_ = false;
-        task_dl_expired_ = false;
+    if (!sc.deadline_monitor_enabled) {
+        active_task_slots_.clear();
+    } else {
+        const std::int64_t dl_dur_ns =
+            static_cast<std::int64_t>(dl_ticks_) * time_sync_.tick_period_ns();
+        auto find_oldest_match = [&](std::uint8_t jid) {
+            for (auto it = active_task_slots_.begin(); it != active_task_slots_.end(); ++it) {
+                if (it->job_id == jid) {
+                    return it;
+                }
+            }
+            return active_task_slots_.end();
+        };
+        auto match_it = inputs.task_done ? find_oldest_match(inputs.task_job_id)
+                                         : active_task_slots_.end();
+        const bool any_match = (match_it != active_task_slots_.end());
+        const bool idle_self_complete = inputs.task_start && inputs.task_done && !any_match;
+
+        if (inputs.task_done && !idle_self_complete && any_match) {
+            active_task_slots_.erase(match_it);
+        }
+        for (auto& slot : active_task_slots_) {
+            if (!slot.expired && (target_ns - slot.release_ns) > dl_dur_ns) {
+                slot.expired = true;
+            }
+        }
+        if (inputs.task_start && !idle_self_complete) {
+            const bool dup_alive = std::any_of(
+                active_task_slots_.begin(),
+                active_task_slots_.end(),
+                [&](const models::DeadlineJobSlot& slot) { return slot.job_id == inputs.task_job_id; });
+            if (dup_alive) {
+                ++id_collision_count_;
+            } else if (active_task_slots_.size() < models::SafetySupervisorRef::kHardwareDeadlineSlots) {
+                active_task_slots_.push_back(
+                    models::DeadlineJobSlot{inputs.task_job_id, target_ns, false});
+            }
+        }
     }
 
     const std::uint16_t pre_cmd = reg::encode_cmd_ctrl(
-        inputs.heartbeat_kick, inputs.task_start, inputs.task_done, false, false);
+        inputs.heartbeat_kick, inputs.task_start, inputs.task_done, false, false, inputs.task_job_id);
     if (inputs.clear_faults && pre_cmd != 0U) {
-        // Hardware sequencing invariant: kick/task strobes must propagate through always_ff
-        // one cycle before fault_latch samples live_faults_i under clear_all.
         write_reg(reg::kAddrCmdCtrl, pre_cmd);
         step_cycles(1U);
-        write_reg(reg::kAddrCmdCtrl, reg::encode_cmd_ctrl(false, false, false, true, false));
+        write_reg(reg::kAddrCmdCtrl,
+                  reg::encode_cmd_ctrl(false, false, false, true, false, inputs.task_job_id));
     } else {
         const std::uint16_t cmd = reg::encode_cmd_ctrl(
-            inputs.heartbeat_kick, inputs.task_start, inputs.task_done, inputs.clear_faults, false);
+            inputs.heartbeat_kick, inputs.task_start, inputs.task_done, inputs.clear_faults, false,
+            inputs.task_job_id);
         if (cmd != 0U) {
             write_reg(reg::kAddrCmdCtrl, cmd);
         }
     }
 
     // 3. Deterministic 3-cycle pipeline propagation (reg -> fault_latch -> safety_fsm -> pwm_o)
+    in_final_flush_ = true;
     step_cycles(3U);
+    in_final_flush_ = false;
+    capturing_transitions_ = false;
+
     last_prop_cycles_ = static_cast<std::int64_t>(time_sync_.stats().total_cycles - cyc_before_tx);
-    time_sync_.commit_cycles(0U, target_ns);
+    time_sync_.commit_transaction(target_ns);
+    last_arrival_ns_ = target_ns;
+    last_completion_ns_ = std::max(target_ns, time_sync_.stats().rtl_time_ns);
 
     refresh_status_from_rtl();
-    if (cached_status_.deadline_missed_live) {
-        task_dl_expired_ = true;
-    }
     return cached_status_;
 }
 
@@ -464,20 +561,26 @@ std::int64_t VerilatorSafetyBridge::next_timeout_ns() const noexcept {
 
     const auto& sc = config_.safety_config;
     if (cached_status_.state == models::SafetyState::Initialize && sc.initialize_settle_s > 0.0) {
-        update_min(init_start_ns_ + core::seconds_to_ns(sc.initialize_settle_s));
+        update_min(init_start_ns_ + init_settle_ns_);
     }
     const std::int64_t now_ns = time_sync_.stats().virtual_time_ns;
-    if (sc.deadline_monitor_enabled && task_active_ && !task_dl_expired_) {
-        const std::uint16_t dl_ticks = time_sync_.seconds_to_ticks(sc.deadline_limit_s);
-        const std::int64_t dl_dur_ns =
-            static_cast<std::int64_t>(dl_ticks) * time_sync_.tick_period_ns();
-        const std::int64_t dl_target = task_start_ns_ + dl_dur_ns;
-        update_min((dl_target > now_ns) ? dl_target : (now_ns + time_sync_.tick_period_ns()));
+    if (sc.deadline_monitor_enabled) {
+        std::int64_t earliest_rel = -1;
+        for (const auto& slot : active_task_slots_) {
+            if (!slot.expired && (earliest_rel < 0 || slot.release_ns < earliest_rel)) {
+                earliest_rel = slot.release_ns;
+            }
+        }
+        if (earliest_rel >= 0) {
+            const std::int64_t dl_dur_ns =
+                static_cast<std::int64_t>(dl_ticks_) * time_sync_.tick_period_ns();
+            const std::int64_t dl_target = earliest_rel + dl_dur_ns + time_sync_.tick_period_ns();
+            update_min((dl_target > now_ns) ? dl_target : (now_ns + time_sync_.tick_period_ns()));
+        }
     }
     if (sc.watchdog_enabled && !prev_wdt_expired_) {
-        const std::uint16_t wdt_ticks = time_sync_.seconds_to_ticks(sc.watchdog_timeout_s);
         const std::int64_t wdt_dur_ns =
-            static_cast<std::int64_t>(wdt_ticks) * time_sync_.tick_period_ns();
+            static_cast<std::int64_t>(wdt_ticks_) * time_sync_.tick_period_ns();
         const std::int64_t wdt_target = last_heartbeat_ns_ + wdt_dur_ns;
         update_min((wdt_target > now_ns) ? wdt_target : (now_ns + time_sync_.tick_period_ns()));
     }

@@ -16,6 +16,8 @@ target_link_libraries(chronos_devs
         chronos_actuators
         chronos_controllers
         chronos_safety_reference
+        chronos_realtime
+        chronos_network
         chronos_project_options
 )
 

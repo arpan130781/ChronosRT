@@ -368,6 +368,15 @@ devs::ChronosDevsConfig FaultCampaignEngine::build_devs_config(const FaultCampai
         static_cast<core::SimTimeNs>(std::llround(campaign.network_jitter_ms * 1.0e6));
     cfg.network_config.drop_probability = campaign.network_drop_prob;
     cfg.network_config.seed = campaign.network_seed;
+    cfg.can_config.frame_drop_probability = campaign.network_drop_prob;
+    cfg.can_config.seed = campaign.network_seed;
+    if (campaign.network_base_delay_ms > 0.0 || campaign.network_jitter_ms > 0.0) {
+        cfg.enable_integrated_rt_can = false;
+    }
+    if (campaign.experiment_id == "E08" || campaign.experiment_id == "E08_STALE") {
+        // E08 intentionally compares unprotected frozen ADC against stale-packet detection.
+        cfg.enable_frozen_sensor_monitor = false;
+    }
 
     cfg.controller_config.mode = devs::ControllerMode::PI;
     cfg.controller_config.pi_params.setpoint_c = campaign.setpoint_c;

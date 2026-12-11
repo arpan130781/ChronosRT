@@ -30,8 +30,10 @@ std::uint16_t encode_cmd_ctrl(bool wdt_kick,
                               bool task_start,
                               bool task_done,
                               bool fault_clear,
-                              bool soft_reset) noexcept {
-    std::uint16_t val = 0U;
+                              bool soft_reset,
+                              std::uint8_t task_job_id) noexcept {
+    std::uint16_t val =
+        static_cast<std::uint16_t>(static_cast<unsigned>(task_job_id) << 8U);
     if (wdt_kick) {
         val |= (1U << 0);
     }

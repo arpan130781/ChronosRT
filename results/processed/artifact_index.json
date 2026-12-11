@@ -17,7 +17,8 @@
     "e20_e21_cosim_summary.json",
     "e22_rt_cadmium_probe.json",
     "e22_wall_clock_summary.json",
-    "e23_e24_scalability_summary.json"
+    "e23_e24_scalability_summary.json",
+    "e26_e33_integrated_summary.json"
   ],
   "raw_csv_files": [
     "e01_convergence.csv",
@@ -56,9 +57,25 @@
     "e23_scalability.csv",
     "e24_parallel_throughput.csv",
     "e25_end_to_end_regression.csv",
-    "e25_timeline.csv"
+    "e25_timeline.csv",
+    "e26_rms_vs_edf_thermal.csv",
+    "e27_can_contention_thermal.csv",
+    "e28_cpu_overload_rtl_deadline.csv",
+    "e29_combined_faults_timeline.csv",
+    "e30_packet_ordering_log.csv",
+    "e31_concurrent_fault_isolation.csv",
+    "e32_dense_burst_cosim.csv",
+    "e33_e2e_event_transitions.csv",
+    "e33_e2e_temporal_equivalence.csv",
+    "e34_frozen_sensor_monitor.csv"
   ],
   "plot_files": [
+    "fig26_rms_vs_edf_thermal.png",
+    "fig27_can_contention_thermal.png",
+    "fig28_cpu_overload_rtl_deadline.png",
+    "fig29_dense_burst_cosim.png",
+    "fig30_e2e_temporal_equivalence.png",
+    "fig31_frozen_sensor_monitor.png",
     "plot01_open_loop_thermal_response.png",
     "plot02_analytical_vs_simulated_thermal.png",
     "plot03_closed_loop_pi_response.png",

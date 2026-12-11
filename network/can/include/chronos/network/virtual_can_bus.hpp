@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <random>
+#include <unordered_map>
 #include <vector>
 
 namespace chronos::network {
@@ -100,13 +101,30 @@ class VirtualCanBus {
     [[nodiscard]] core::SimTimeNs next_event_time_ns() const noexcept;
 
     [[nodiscard]] CanBusStats compute_stats(core::SimTimeNs total_duration_ns) const;
+    [[nodiscard]] CanBusStats compute_stats_for_cob(std::uint16_t cob_id,
+                                                    core::SimTimeNs total_duration_ns) const;
+    [[nodiscard]] const CanBusStats& accum_stats() const noexcept { return accum_; }
     [[nodiscard]] const std::vector<CanFrame>& delivered_history() const noexcept {
         return delivered_history_;
     }
     [[nodiscard]] std::size_t queue_size() const noexcept { return tx_queue_.size(); }
     [[nodiscard]] bool bus_busy() const noexcept { return bus_busy_; }
+    [[nodiscard]] std::uint64_t last_assigned_seq() const noexcept {
+        return next_seq_ > 1U ? (next_seq_ - 1U) : 0U;
+    }
+
+    void set_drop_probability(double p);
+    void set_drop_all(bool drop_all) noexcept { drop_all_ = drop_all; }
 
   private:
+    struct CobCounters {
+        std::uint64_t enqueued_count = 0U;
+        std::uint64_t delivered_count = 0U;
+        std::uint64_t dropped_count = 0U;
+        std::uint64_t retransmission_count = 0U;
+        core::SimTimeNs busy_time_ns = 0;
+    };
+
     void start_next_frame_if_idle(core::SimTimeNs now_ns);
 
     CanBusConfig cfg_;
@@ -114,9 +132,11 @@ class VirtualCanBus {
     core::SimTimeNs now_ns_ = 0;
     std::uint64_t next_seq_ = 1U;
     bool bus_busy_ = false;
+    bool drop_all_ = false;
     CanFrame in_flight_{};
     std::vector<CanFrame> tx_queue_;
     std::vector<CanFrame> delivered_history_;
+    std::unordered_map<std::uint16_t, CobCounters> cob_counters_;
     CanBusStats accum_;
 };
 

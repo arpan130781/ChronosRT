@@ -2,7 +2,7 @@
 
 **A DEVS-Based Real-Time Embedded System and FPGA RTL Co-Simulation Framework for Fault-Tolerant Distributed Control**
 
-> **Project Status:** **Complete (Phases 0–8)** — Core + Advanced Modules A–N Verified (`53/53` CTest, `13/13` cocotb, `18/18` pytest, Tang Nano 9K Synthesis/STA, JavaFX Live TCP Dashboard, `E01–E25`, Plots `01–26`, Final Research Report)
+> **Project Status:** **Complete & Feature-Frozen (`v1.0.0` Local Release Tag)** — Core + Advanced Modules A–N Verified Locally on Apple Silicon (`76/76` CTest across Clang `dev`, strict `g++-14`, and `ASan/UBSan`, `13/13` cocotb, `21/21` pytest, Tang Nano 9K `48.11 MHz` post-route STA, JavaFX Live TCP Dashboard, `E01–E34`, Plots `01–31`; remote Ubuntu CI jobs defined in `.github/workflows/ci.yml` await GitHub push)
 > **Platform Target:** Apple Silicon macOS (`arm64`) with reproducible Linux/CI fallback
 > **Constraint:** 100% software-only virtual prototyping (Model-in-the-Loop, Software-in-the-Loop, RTL Co-Simulation); no physical hardware required or claimed.
 
@@ -35,7 +35,7 @@ Phase 0 delivers the verified architectural specification, feasibility assessmen
 - [`docs/register_map.md`](docs/register_map.md) — Controller-to-FPGA SPI register interface specification.
 - [`docs/verification_plan.md`](docs/verification_plan.md) — Multi-level verification strategy and requirement-to-test traceability matrix.
 - [`docs/known_limitations.md`](docs/known_limitations.md) — Technical risks, explicit non-claims, and validity boundaries.
-- [`docs/experiment_methodology.md`](docs/experiment_methodology.md) — Complete experimental specification (`E01`–`E25`) and provenance taxonomy.
+- [`docs/experiment_methodology.md`](docs/experiment_methodology.md) — Complete experimental specification (`E01`–`E34`) and provenance taxonomy.
 - [`docs/learning_guide.md`](docs/learning_guide.md) — Progressive first-principles study guide across C++, DEVS, RTS, RTL, co-simulation, JavaFX, and HPC.
 - [`docs/research_report.md`](docs/research_report.md) — Complete 25-section final technical research report backed by executed experiment outputs.
 

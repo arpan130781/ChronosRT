@@ -25,6 +25,24 @@ enum class SliceKind : std::uint8_t {
     Blocked = 2U
 };
 
+enum class TaskEventKind : std::uint8_t {
+    TaskRelease = 0U,
+    TaskStart = 1U,
+    DeadlineBound = 2U,
+    TaskCompletion = 3U
+};
+
+struct TaskLifecycleEvent {
+    core::SimTimeNs time_ns = 0;
+    std::uint32_t task_id = 0U;
+    std::string task_name;
+    std::uint64_t job_seq = 0U;
+    TaskEventKind kind = TaskEventKind::TaskRelease;
+    core::SimTimeNs absolute_deadline_ns = 0;
+    core::SimTimeNs response_time_ns = 0;
+    bool deadline_missed = false;
+};
+
 /**
  * @brief Periodic real-time task specification.
  *
@@ -44,6 +62,7 @@ struct TaskSpec {
     std::uint32_t resource_id = 0U;
     core::SimTimeNs lock_acquire_offset_ns = 0; ///< Executed CPU offset before lock
     core::SimTimeNs lock_hold_duration_ns = 0;  ///< Executed CPU duration holding resource
+    bool periodic_enabled = true;               ///< False for sensor-triggered aperiodic tasks
 };
 
 struct ScheduleSlice {

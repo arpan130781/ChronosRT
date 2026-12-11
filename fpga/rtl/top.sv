@@ -53,6 +53,7 @@ module top #(
     logic [15:0] req_duty, safe_duty, wdt_timeout, dl_limit;
 
     logic        wdt_kick, task_start, task_done, fault_clear, soft_reset;
+    logic [7:0]  task_job_id;
     logic [6:0]  w1c_mask;
     logic        bus_err_pulse;
 
@@ -151,6 +152,7 @@ module top #(
         .task_done_o           (task_done),
         .fault_clear_o         (fault_clear),
         .soft_reset_o          (soft_reset),
+        .task_job_id_o         (task_job_id),
         .w1c_mask_o            (w1c_mask),
         .bus_err_pulse_o       (bus_err_pulse),
         .safety_state_i        (safety_state_o),
@@ -194,10 +196,11 @@ module top #(
     deadline_monitor u_deadline_mon (
         .clk_sys      (clk_sys),
         .rst_n_sync   (rst_n_sync),
-        .dl_en_i      (dl_en && supervisor_en),
+        .dl_en_i      (dl_en && supervisor_en && !soft_reset),
         .tick_ce_i    (tick_ce),
         .task_start_i (task_start),
         .task_done_i  (task_done),
+        .job_id_i     (task_job_id),
         .dl_limit_i   (dl_limit),
         .dl_miss_o    (dl_miss_pulse)
     );

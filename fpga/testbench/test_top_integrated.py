@@ -148,6 +148,7 @@ async def test_top_seeded_random_regression_with_sva(dut):
     wdt_kick_q = False
     task_start_q = False
     task_done_q = False
+    task_job_id_q = 0
     fault_clear_q = False
     soft_reset_q = False
     w1c_mask_q = 0
@@ -158,7 +159,7 @@ async def test_top_seeded_random_regression_with_sva(dut):
 
     async def cycle_and_check(wr_en: int, rd_en: int, addr: int, wdata: int, rst_async: int, rst_sync: bool):
         nonlocal ctrl_reg, temp_in, req_duty, safe_duty, warn_thresh, crit_thresh, wdt_timeout, dl_limit
-        nonlocal wdt_kick_q, task_start_q, task_done_q, fault_clear_q, soft_reset_q, w1c_mask_q, bus_err_q, bus_err_cnt
+        nonlocal wdt_kick_q, task_start_q, task_done_q, task_job_id_q, fault_clear_q, soft_reset_q, w1c_mask_q, bus_err_q, bus_err_cnt
 
         dut.rst_n_async.value = rst_async
         dut.mmio_wr_en_i.value = wr_en
@@ -193,16 +194,18 @@ async def test_top_seeded_random_regression_with_sva(dut):
         fsm.step(rst_sync, sup_en, soft_reset_q, crit_latched, temp_warn)
         latch.step(rst_sync, live_faults, fault_clear_q or soft_reset_q, w1c_mask_q, width=7)
         wdt.step(rst_sync, wdt_en and sup_en, cur_tick_ce, wdt_kick_q or soft_reset_q, wdt_timeout)
-        dl.step(rst_sync, dl_en and sup_en, cur_tick_ce, task_start_q, task_done_q, dl_limit)
+        dl.step(rst_sync, dl_en and sup_en and (not soft_reset_q), cur_tick_ce, task_start_q, task_done_q, dl_limit, task_job_id_q)
 
         # Update register_bank registered outputs on this rising edge
         if not rst_sync:
             ctrl_reg, temp_in, req_duty, safe_duty = 0x0007, 0x1900, 0, 1000
             warn_thresh, crit_thresh, wdt_timeout, dl_limit = 0x2D00, 0x3700, 8, 4
             wdt_kick_q = task_start_q = task_done_q = fault_clear_q = soft_reset_q = bus_err_q = False
+            task_job_id_q = 0
             w1c_mask_q = bus_err_cnt = 0
         else:
             wdt_kick_q = task_start_q = task_done_q = fault_clear_q = soft_reset_q = bus_err_q = False
+            task_job_id_q = 0
             w1c_mask_q = 0
             if rd_en and addr not in VALID_ADDRS:
                 bus_err_q = True
@@ -217,6 +220,7 @@ async def test_top_seeded_random_regression_with_sva(dut):
                     task_done_q = bool(wdata & 0x4)
                     fault_clear_q = bool(wdata & 0x8)
                     soft_reset_q = bool(wdata & 0x10)
+                    task_job_id_q = (wdata >> 8) & 0xFF
                 elif addr == 0x08:
                     temp_in = wdata & 0xFFFF
                 elif addr == 0x0C:
@@ -262,7 +266,8 @@ async def test_top_seeded_random_regression_with_sva(dut):
         elif op < 0.28:
             await cycle_and_check(1, 0, 0x0C, rng.randint(0, 1100), 1, True)
         elif op < 0.44:
-            await cycle_and_check(1, 0, 0x04, rng.choice([0x0001, 0x0002, 0x0004, 0x0008, 0x0010]), 1, True)
+            jid = rng.randint(0, 3) << 8
+            await cycle_and_check(1, 0, 0x04, jid | rng.choice([0x0001, 0x0002, 0x0004, 0x0008, 0x0010]), 1, True)
         elif op < 0.52:
             await cycle_and_check(1, 0, 0x00, rng.choice([0xA507, 0xA50F, 0xA503]), 1, True)
         elif op < 0.60:

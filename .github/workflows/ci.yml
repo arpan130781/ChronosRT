@@ -7,38 +7,224 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-test:
+  cpp-and-cosim:
+    name: C++ & Verilator Co-Sim (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, macos-latest ]
+        include:
+          - name: ubuntu-gcc
+            os: ubuntu-latest
+            cc: gcc
+            cxx: g++
+            run_asan: true
+          - name: ubuntu-clang
+            os: ubuntu-latest
+            cc: clang
+            cxx: clang++
+            run_asan: true
+          - name: macos-apple-silicon
+            os: macos-latest
+            cc: clang
+            cxx: clang++
+            run_asan: true
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build tools (Ubuntu)
+      - name: Install build & Verilator tools (Ubuntu)
         if: runner.os == 'Ubuntu'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build nlohmann-json3-dev
+          sudo apt-get install -y cmake ninja-build clang g++ nlohmann-json3-dev verilator libomp-dev
 
-      - name: Install build tools (macOS)
+      - name: Install build & Verilator tools (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install ninja nlohmann-json || true
+          brew install ninja nlohmann-json verilator libomp gcc
 
-      - name: Configure and build (dev preset)
+      - name: Configure, build, and test (dev preset, mandatory Verilator + -Werror)
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
         run: |
-          cmake --preset dev
-          cmake --build --preset dev
+          cmake -S . -B build/ci-dev -G Ninja \
+            -DCMAKE_C_COMPILER=${{ matrix.cc }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCHRONOS_ENABLE_TESTS=ON \
+            -DCHRONOS_WARNINGS_AS_ERRORS=ON \
+            -DCHRONOS_REQUIRE_VERILATOR=ON
+          cmake --build build/ci-dev -j
+          ctest --test-dir build/ci-dev --output-on-failure
 
-      - name: Run CTest (dev preset)
+      - name: Configure, build, and test (ASan + UBSan preset, mandatory Verilator)
+        if: matrix.run_asan
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
         run: |
-          ctest --preset dev
+          cmake -S . -B build/ci-asan -G Ninja \
+            -DCMAKE_C_COMPILER=${{ matrix.cc }} \
+            -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCHRONOS_ENABLE_TESTS=ON \
+            -DCHRONOS_WARNINGS_AS_ERRORS=ON \
+            -DCHRONOS_ENABLE_SANITIZERS=ON \
+            -DCHRONOS_REQUIRE_VERILATOR=ON
+          cmake --build build/ci-asan -j
+          ctest --test-dir build/ci-asan --output-on-failure
 
-      - name: Configure, build, and test (asan preset)
+  rtl-lint-and-cocotb:
+    name: RTL Lint & cocotb Verification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned OSS CAD Suite (20261209)
         run: |
-          cmake --preset asan
-          cmake --build --preset asan
-          ctest --preset asan
+          mkdir -p third_party
+          curl -fsSL "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-09/oss-cad-suite-linux-x64-20261209.tgz" \
+            -o oss-cad-suite.tgz
+          tar -xzf oss-cad-suite.tgz -C third_party
+          rm -f oss-cad-suite.tgz
+
+      - name: Verilator strict RTL lint (-Wall --assert)
+        run: |
+          source third_party/oss-cad-suite/environment
+          verilator --lint-only -Wall --assert -Ifpga/rtl \
+            fpga/rtl/reset_sync.sv \
+            fpga/rtl/clock_enable.sv \
+            fpga/rtl/counter.sv \
+            fpga/rtl/pwm.sv \
+            fpga/rtl/watchdog.sv \
+            fpga/rtl/deadline_monitor.sv \
+            fpga/rtl/threshold_comparator.sv \
+            fpga/rtl/fault_latch.sv \
+            fpga/rtl/safety_fsm.sv \
+            fpga/rtl/spi_slave.sv \
+            fpga/rtl/register_bank.sv \
+            fpga/rtl/top.sv \
+            --top-module top
+
+      - name: Run all cocotb RTL suites and waveform generation
+        run: |
+          source third_party/oss-cad-suite/environment
+          third_party/oss-cad-suite/bin/tabbypy3 fpga/testbench/run_rtl_tests.py
+
+      - name: Upload generated RTL waveforms
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl-waveforms
+          path: results/waveforms/
+
+  fpga-synthesis:
+    name: FPGA Synthesis, PNR & STA (Tang Nano 9K)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned OSS CAD Suite (20261209)
+        run: |
+          mkdir -p third_party
+          curl -fsSL "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-09/oss-cad-suite-linux-x64-20261209.tgz" \
+            -o oss-cad-suite.tgz
+          tar -xzf oss-cad-suite.tgz -C third_party
+          rm -f oss-cad-suite.tgz
+
+      - name: Execute Yosys + nextpnr-himbaechel + gowin_pack flow
+        run: |
+          bash fpga/synthesis/run_fpga_flow.sh
+          test -s results/synthesis_reports/top_tangnano9k_timing.json
+
+      - name: Upload Tang Nano 9K synthesis & timing reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: fpga-synthesis-reports
+          path: results/synthesis_reports/
+
+  python-verification:
+    name: End-to-End Experiments, Plots, Provenance Tables & Pytest
+    runs-on: ubuntu-latest
+    needs: [ rtl-lint-and-cocotb, fpga-synthesis ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download RTL waveforms and synthesis reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          merge-multiple: false
+          path: /tmp/ci-artifacts
+
+      - name: Restore mandatory waveforms & synthesis artifacts and install pinned Python deps
+        run: |
+          mkdir -p results/waveforms results/synthesis_reports
+          cp -r /tmp/ci-artifacts/rtl-waveforms/* results/waveforms/
+          cp -r /tmp/ci-artifacts/fpga-synthesis-reports/* results/synthesis_reports/
+          test -s results/waveforms/e16_watchdog.vcd
+          test -s results/synthesis_reports/top_tangnano9k_timing.json
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build nlohmann-json3-dev verilator libomp-dev
+          python -m venv .venv
+          .venv/bin/pip install "numpy==2.2.3" "scipy==1.15.2" "pandas==2.2.3" "matplotlib==3.10.1" "pytest==8.3.5"
+
+      - name: Build experiments (mandatory Verilator) & verify E01-E34 + provenance tables
+        run: |
+          cmake --preset dev -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset dev -j
+          ./build/dev/experiments/thermal/chronos_exp_thermal --config configs/baseline/thermal_default.json --output-dir results/raw
+          ./build/dev/experiments/control/chronos_exp_control --output-dir results/raw
+          ./build/dev/experiments/scheduling/chronos_exp_scheduling --output-dir results/raw
+          ./build/dev/experiments/communication/chronos_exp_network --output-dir results/raw
+          ./build/dev/experiments/cosimulation/chronos_exp_cosimulation
+          ./build/dev/experiments/fault_tolerance/chronos_exp_faults
+          ./build/dev/experiments/realtime/chronos_exp_realtime --output-dir results/raw
+          ./build/dev/experiments/scalability/chronos_exp_scalability --output-dir results/raw
+          ./build/dev/experiments/integrated/chronos_exp_integrated --output-dir results/raw
+          bash scripts/generate_reports.sh
+          .venv/bin/python -m pytest tests/unit/ -v
+
+  java-client-and-javafx:
+    name: Java TCP Client & JavaFX Build + Live Integration Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install native C++ toolchain for live server integration test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build nlohmann-json3-dev verilator libomp-dev
+
+      - name: Build chronos_live_server and Java/JavaFX client
+        run: |
+          cmake --preset dev -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset dev --target chronos_live_server
+          bash visualization/javafx/build_javafx.sh
+
+      - name: Run Java standalone JSON & live loopback TCP test
+        run: |
+          java -cp visualization/javafx/build/classes:visualization/javafx/build/test-classes \
+            chronos.vis.ChronosJavaClientTest
+          ./build/dev/visualization/server/chronos_live_server --port 19191 --no-autostart &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 1
+          java -cp visualization/javafx/build/classes:visualization/javafx/build/test-classes \
+            chronos.vis.ChronosJavaClientTest --port 19191

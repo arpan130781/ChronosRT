@@ -33,9 +33,9 @@ class ExperimentControllerDevs : public cadmium::Atomic<ExperimentControllerDevs
   public:
     cadmium::Port<ExperimentCtrlMsg> out_ctrl;
 
-    ExperimentControllerDevs(const std::string& id, std::vector<ExperimentCtrlMsg> commands = {})
+    ExperimentControllerDevs(const std::string& component_id, std::vector<ExperimentCtrlMsg> commands = {})
         : cadmium::Atomic<ExperimentControllerDevsState>(
-              id, ExperimentControllerDevsState{0, 0U, std::move(commands)}) {
+              component_id, ExperimentControllerDevsState{0, 0U, std::move(commands)}) {
         std::stable_sort(state.commands.begin(),
                          state.commands.end(),
                          [](const ExperimentCtrlMsg& a, const ExperimentCtrlMsg& b) {

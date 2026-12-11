@@ -39,7 +39,8 @@ inline constexpr std::int16_t  kInvalidTempQ8_8  = static_cast<std::int16_t>(0x8
                                             bool task_start,
                                             bool task_done,
                                             bool fault_clear,
-                                            bool soft_reset) noexcept;
+                                            bool soft_reset,
+                                            std::uint8_t task_job_id = 0U) noexcept;
 
 struct DecodedStatusReg {
     models::SafetyState state = models::SafetyState::Initialize;

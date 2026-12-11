@@ -131,14 +131,15 @@ class ScalableChronosEnsemble : public cadmium::Coupled {
   public:
     std::vector<std::shared_ptr<devs::ChronosDevsSystem>> systems;
 
-    ScalableChronosEnsemble(const std::string& id,
+    ScalableChronosEnsemble(const std::string& component_id,
                             std::size_t count,
                             std::size_t max_log_records,
                             bool with_async_jitter = false)
-        : cadmium::Coupled(id) {
+        : cadmium::Coupled(component_id) {
         systems.reserve(count);
         for (std::size_t i = 0U; i < count; ++i) {
             devs::ChronosDevsConfig cfg;
+            cfg.enable_integrated_rt_can = false; // Isolate Level-2 model scaling cleanly to 10,000 instances
             cfg.sample_period_ns = core::ms_to_ns(50);
             cfg.plant_params.nominal_heat_power_w = 55.0 + static_cast<double>(i % 15U);
             cfg.sensor_params.noise_stddev_c = 0.05;
@@ -159,10 +160,9 @@ class ScalableChronosEnsemble : public cadmium::Coupled {
         std::uint64_t total = 0U;
         for (const auto& s : systems) {
             const auto& log = s->logger->current_state();
-            const auto& net = s->sensor_network->current_state();
             // Count actual plant emissions, telemetry emissions, and network deliveries/drops
-            total += log.total_plant_events + log.total_telemetry_events + net.delivered_count +
-                     net.dropped_count;
+            total += log.total_plant_events + log.total_telemetry_events +
+                     s->network_delivered_count() + s->network_dropped_count();
         }
         return total;
     }

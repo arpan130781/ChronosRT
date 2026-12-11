@@ -14,13 +14,18 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(CHRONOS_STRICT_WARNINGS "Enable strict compiler warning flags" ON)
-option(CHRONOS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(CHRONOS_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(CHRONOS_ENABLE_SANITIZERS "Enable ASan and UBSan on supported compilers" OFF)
 option(CHRONOS_BUILD_TESTS "Build automated test targets" ON)
 option(CHRONOS_EVAL_RT_CADMIUM "Fetch and evaluate RT-Cadmium dev-rt branch" ON)
 
 add_library(chronos_project_options INTERFACE)
 target_compile_features(chronos_project_options INTERFACE cxx_std_17)
+target_compile_definitions(
+    chronos_project_options
+    INTERFACE
+        CHRONOS_COMPILER_VERSION_STR="${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
+)
 
 if(CHRONOS_STRICT_WARNINGS)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -140,6 +145,7 @@ endif()
 add_subdirectory(experiments/fault_tolerance)
 add_subdirectory(experiments/realtime)
 add_subdirectory(experiments/scalability)
+add_subdirectory(experiments/integrated)
 add_subdirectory(visualization/server)
 
 if(CHRONOS_BUILD_TESTS)

@@ -42,10 +42,10 @@ Info: Pack GSR...
 Info: Pack HCLK cells...
 Info: Pack DLLDLYs...
 Info: Pack wide LUTs...
-Info: Packed MUX2_LUT8:0, MUX2_LU7:0, MUX2_LUT6:0, MUX2_LUT5:33
+Info: Packed MUX2_LUT8:52, MUX2_LU7:56, MUX2_LUT6:14, MUX2_LUT5:52
 Info: Pack ALUs...
 Info: Pack SSRAMs...
-Info: Constrained 76 LUTFF pairs.
+Info: Constrained 195 LUTFF pairs.
 Info: Pack PLL...
 Info: Pack ADC...
 Info: Pack GW JTAG...
@@ -57,23 +57,23 @@ Info: Pack EMCU and UserFlash cells...
 Info: Pack UserFlash cells...
 Info: Pack DQCE cells...
 Info: Pack DCS cells...
-Info: Checksum: 0x6f9004ea
+Info: Checksum: 0x6e4b2710
 
 Info: Device utilisation:
 Info: 	                 VCC:       1/      1   100%
 Info: 	                 IOB:      17/     71    23%
-Info: 	                LUT4:     714/   8640     8%
+Info: 	                LUT4:    2670/   8640    30%
 Info: 	              OSER16:       0/     80     0%
 Info: 	              IDES16:       0/     80     0%
 Info: 	            IOLOGICI:       0/    276     0%
 Info: 	            IOLOGICO:       0/    276     0%
-Info: 	           MUX2_LUT5:      33/   4320     0%
-Info: 	           MUX2_LUT6:       0/   2160     0%
-Info: 	           MUX2_LUT7:       0/   1080     0%
-Info: 	           MUX2_LUT8:       0/   1080     0%
-Info: 	                 ALU:     324/   6480     5%
+Info: 	           MUX2_LUT5:     720/   4320    16%
+Info: 	           MUX2_LUT6:     334/   2160    15%
+Info: 	           MUX2_LUT7:     160/   1080    14%
+Info: 	           MUX2_LUT8:      52/   1080     4%
+Info: 	                 ALU:     600/   6480     9%
 Info: 	                 GND:       1/      1   100%
-Info: 	                 DFF:     355/   6480     5%
+Info: 	                 DFF:     574/   6480     8%
 Info: 	           RAM16SDP4:       0/    270     0%
 Info: 	               BSRAM:       0/     26     0%
 Info: 	              ALU54D:       0/     10     0%
@@ -100,396 +100,199 @@ Info: 	           MIPI_OBUF:       0/     20     0%
 
 Info: Running custom HCLK placer...
 Info: Placed 0 cells based on constraints.
-Info: Creating initial analytic placement for 658 cells, random placement wirelen = 26304.
-Info:     at initial placer iter 0, wirelen = 758
-Info:     at initial placer iter 1, wirelen = 637
-Info:     at initial placer iter 2, wirelen = 632
-Info:     at initial placer iter 3, wirelen = 648
-Info: Running main analytical placer, max placement attempts per cell = 261364.
-Info:     at iteration #1, type ALL: wirelen solved = 630, spread = 3383, legal = 6003; time = 0.03s
-Info:     at iteration #2, type ALL: wirelen solved = 686, spread = 3507, legal = 6027; time = 0.02s
-Info:     at iteration #3, type ALL: wirelen solved = 738, spread = 3648, legal = 5706; time = 0.02s
-Info:     at iteration #4, type ALL: wirelen solved = 911, spread = 3191, legal = 5775; time = 0.02s
-Info:     at iteration #5, type ALL: wirelen solved = 984, spread = 3274, legal = 5791; time = 0.02s
-Info:     at iteration #6, type ALL: wirelen solved = 1052, spread = 3284, legal = 5261; time = 0.02s
-Info:     at iteration #7, type ALL: wirelen solved = 1130, spread = 3313, legal = 5320; time = 0.02s
-Info:     at iteration #8, type ALL: wirelen solved = 1166, spread = 3135, legal = 5272; time = 0.02s
-Info:     at iteration #9, type ALL: wirelen solved = 1358, spread = 3548, legal = 5305; time = 0.01s
-Info:     at iteration #10, type ALL: wirelen solved = 1395, spread = 3378, legal = 5029; time = 0.01s
-Info:     at iteration #11, type ALL: wirelen solved = 1400, spread = 3904, legal = 5136; time = 0.01s
-Info:     at iteration #12, type ALL: wirelen solved = 1824, spread = 3480, legal = 4897; time = 0.01s
-Info:     at iteration #13, type ALL: wirelen solved = 1715, spread = 3270, legal = 5078; time = 0.01s
-Info:     at iteration #14, type ALL: wirelen solved = 1820, spread = 3598, legal = 4903; time = 0.01s
-Info:     at iteration #15, type ALL: wirelen solved = 1925, spread = 3488, legal = 4819; time = 0.01s
-Info:     at iteration #16, type ALL: wirelen solved = 1985, spread = 3500, legal = 5027; time = 0.02s
-Info:     at iteration #17, type ALL: wirelen solved = 1950, spread = 3373, legal = 5082; time = 0.02s
-Info:     at iteration #18, type ALL: wirelen solved = 2002, spread = 3509, legal = 5049; time = 0.02s
-Info:     at iteration #19, type ALL: wirelen solved = 2012, spread = 3406, legal = 4906; time = 0.02s
-Info:     at iteration #20, type ALL: wirelen solved = 2117, spread = 3548, legal = 5167; time = 0.01s
-Info: HeAP Placer Time: 0.40s
-Info:   of which solving equations: 0.14s
-Info:   of which spreading cells: 0.02s
-Info:   of which strict legalisation: 0.19s
+Info: Creating initial analytic placement for 1221 cells, random placement wirelen = 49561.
+Info:     at initial placer iter 0, wirelen = 1045
+Info:     at initial placer iter 1, wirelen = 957
+Info:     at initial placer iter 2, wirelen = 1055
+Info:     at initial placer iter 3, wirelen = 907
+Info: Running main analytical placer, max placement attempts per cell = 3289612.
+Info:     at iteration #1, type ALL: wirelen solved = 1073, spread = 9410, legal = 25119; time = 0.22s
+Info:     at iteration #2, type ALL: wirelen solved = 1193, spread = 8532, legal = 22026; time = 0.14s
+Info:     at iteration #3, type ALL: wirelen solved = 1587, spread = 8329, legal = 20739; time = 0.12s
+Info:     at iteration #4, type ALL: wirelen solved = 1693, spread = 7950, legal = 21025; time = 0.16s
+Info:     at iteration #5, type ALL: wirelen solved = 1716, spread = 8053, legal = 23072; time = 0.19s
+Info:     at iteration #6, type ALL: wirelen solved = 2159, spread = 8517, legal = 21928; time = 0.17s
+Info:     at iteration #7, type ALL: wirelen solved = 2140, spread = 8237, legal = 22203; time = 0.21s
+Info:     at iteration #8, type ALL: wirelen solved = 2165, spread = 8280, legal = 20468; time = 0.11s
+Info:     at iteration #9, type ALL: wirelen solved = 2738, spread = 8369, legal = 21852; time = 0.11s
+Info:     at iteration #10, type ALL: wirelen solved = 3081, spread = 8057, legal = 20938; time = 0.10s
+Info:     at iteration #11, type ALL: wirelen solved = 3348, spread = 9425, legal = 18969; time = 0.13s
+Info:     at iteration #12, type ALL: wirelen solved = 3249, spread = 10020, legal = 21678; time = 0.11s
+Info:     at iteration #13, type ALL: wirelen solved = 3693, spread = 8753, legal = 18554; time = 0.10s
+Info:     at iteration #14, type ALL: wirelen solved = 3783, spread = 10683, legal = 21626; time = 0.12s
+Info:     at iteration #15, type ALL: wirelen solved = 4723, spread = 10225, legal = 16842; time = 0.07s
+Info:     at iteration #16, type ALL: wirelen solved = 4382, spread = 8285, legal = 21528; time = 0.13s
+Info:     at iteration #17, type ALL: wirelen solved = 5165, spread = 10717, legal = 18345; time = 0.07s
+Info:     at iteration #18, type ALL: wirelen solved = 5271, spread = 8947, legal = 21207; time = 0.17s
+Info:     at iteration #19, type ALL: wirelen solved = 5440, spread = 10966, legal = 17659; time = 0.06s
+Info:     at iteration #20, type ALL: wirelen solved = 5598, spread = 9584, legal = 20550; time = 0.16s
+Info: HeAP Placer Time: 2.83s
+Info:   of which solving equations: 0.43s
+Info:   of which spreading cells: 0.05s
+Info:   of which strict legalisation: 2.23s
 
 Info: Running simulated annealing placer for refinement.
-Info:   at iteration #1: temp = 0.000000, timing cost = 34, wirelen = 4819
-Info:   at iteration #5: temp = 0.000000, timing cost = 20, wirelen = 4236
-Info:   at iteration #10: temp = 0.000000, timing cost = 18, wirelen = 4026
-Info:   at iteration #15: temp = 0.000000, timing cost = 17, wirelen = 3898
-Info:   at iteration #19: temp = 0.000000, timing cost = 16, wirelen = 3809 
-Info: SA placement time 0.36s
+Info:   at iteration #1: temp = 0.000000, timing cost = 726, wirelen = 16842
+Info:   at iteration #5: temp = 0.000000, timing cost = 604, wirelen = 12152
+Info:   at iteration #10: temp = 0.000000, timing cost = 552, wirelen = 11206
+Info:   at iteration #15: temp = 0.000000, timing cost = 498, wirelen = 10567
+Info:   at iteration #20: temp = 0.000000, timing cost = 445, wirelen = 10225
+Info:   at iteration #25: temp = 0.000000, timing cost = 417, wirelen = 10011
+Info:   at iteration #26: temp = 0.000000, timing cost = 382, wirelen = 10011 
+Info: SA placement time 3.27s
 
-Info: Max frequency for clock 'u_ce_pwm.clk_sys': 81.79 MHz (PASS at 27.00 MHz)
+Info: Max frequency for clock 'u_ce_pwm.clk_sys': 72.19 MHz (PASS at 27.00 MHz)
 
 Info: Slack histogram:
 Info:  legend: times are in ps
 Info:          * represents 2 endpoint(s)
 Info:          + represents [1,2) endpoint(s)
-Info: [ 24811,  25398) |+
-Info: [ 25398,  25985) | 
-Info: [ 25985,  26572) | 
-Info: [ 26572,  27159) |+
-Info: [ 27159,  27746) |+
-Info: [ 27746,  28333) |*+
-Info: [ 28333,  28920) |**+
-Info: [ 28920,  29507) |*******+
-Info: [ 29507,  30094) |*****+
-Info: [ 30094,  30681) |**********+
-Info: [ 30681,  31268) |*****+
-Info: [ 31268,  31855) |******************+
-Info: [ 31855,  32442) |************************************************** 
-Info: [ 32442,  33029) |******************************************************+
-Info: [ 33029,  33616) |************************************************************ 
-Info: [ 33616,  34203) |********************************+
-Info: [ 34203,  34790) |*************************+
-Info: [ 34790,  35377) |********************+
-Info: [ 35377,  35964) |**************+
-Info: [ 35964,  36551) |********************************************************+
-Info: Checksum: 0xa49ded45
+Info: [ 23185,  23835) |+
+Info: [ 23835,  24485) |****+
+Info: [ 24485,  25135) |***+
+Info: [ 25135,  25785) |******************************+
+Info: [ 25785,  26435) |*******************************************+
+Info: [ 26435,  27085) |*********************************************************+
+Info: [ 27085,  27735) |***********+
+Info: [ 27735,  28385) |********************+
+Info: [ 28385,  29035) |*********************************+
+Info: [ 29035,  29685) |******************+
+Info: [ 29685,  30335) |*******************************+
+Info: [ 30335,  30985) |********************+
+Info: [ 30985,  31635) |*******************************+
+Info: [ 31635,  32285) |**********************+
+Info: [ 32285,  32935) |**********************+
+Info: [ 32935,  33585) |*********************+
+Info: [ 33585,  34235) |***************************************************+
+Info: [ 34235,  34885) |************************************************************ 
+Info: [ 34885,  35535) |****************+
+Info: [ 35535,  36185) |*****************************************+
+Info: Checksum: 0x18a2d0fd
 Info: Routing globals...
 Info:     'u_ce_pwm.clk_sys' net was routed using global resources only.
-Info:     'u_spi_slave.spi_miso_o_DFFRE_Q_CE_LUT3_F_I2_LUT3_I2_F' is routed using segments.
-Info:     'u_spi_slave.rw_q_DFFRE_Q_CE_LUT3_F_I2_LUT2_F_I1_LUT3_I2_F[1]' is routed using segments.
-Info:     'u_ce_tick.ce_o_LUT4_I0_F_MUX2_LUT5_I1_O' is routed using segments.
-Info:     'u_spi_slave.reg_wr_en_o_LUT2_I0_7_F' is routed using segments.
-Info:     'u_reg_bank.soft_reset_o_LUT2_I0_F' is routed using segments.
+Info:     'u_deadline_mon.expired_q_DFFR_Q_6_D_LUT4_F_I3_LUT4_I2_F_MUX2_LUT5_I1_O' is routed using segments.
+Info:     'dl_limit[5]' is routed using segments.
+Info:     'dl_limit[7]' is routed using segments.
+Info:     'heartbeat_age_DFFRE_Q_CE_LUT4_F_I3[0]' is routed using segments.
+Info:     'u_deadline_mon.expired_q_DFFR_Q_2_D_LUT3_F_I0_LUT4_I0_F_MUX2_LUT5_I1_O' is routed using segments.
+Info:     'u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_I1_LUT2_F_I0_LUT3_I1_F_LUT4_F_2_I3_LUT4_F_2_I3[2]' is routed using segments.
+Info:     'u_spi_slave.rw_q_LUT3_I1_F_LUT2_F_I1_LUT3_I2_F' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[70]' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[42]' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[46]' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[38]' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[101]' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[66]' is routed using segments.
+Info:     'u_deadline_mon.rel_epoch_q[45]' is routed using segments.
+Info:     'dl_limit[9]' is routed using segments.
+Info:     'dl_en_LUT4_I0_F[1]' is routed using segments.
 
 Info: Routing..
 Info: Setting up routing queue.
-Info: Routing 3284 arcs.
+Info: Routing 11324 arcs.
 Info:            |   (re-)routed arcs  |   delta    | remaining|       time spent     |
 Info:    IterCnt |  w/ripup   wo/ripup |  w/r  wo/r |      arcs| batch(sec) total(sec)|
-Info:       1000 |       58        941 |   58   941 |      2364|       0.33       0.33|
-Info:       2000 |      143       1707 |   85   766 |      1486|       0.26       0.59|
-Info:       3000 |      222       2462 |   79   755 |       622|       0.21       0.80|
-Info:       3630 |      228       3049 |    6   587 |         0|       0.08       0.89|
+Info:       1000 |       55        944 |   55   944 |     10405|       0.40       0.40|
+Info:       2000 |      117       1882 |   62   938 |      9585|       0.38       0.77|
+Info:       3000 |      219       2780 |  102   898 |      8759|       0.35       1.13|
+Info:       4000 |      354       3645 |  135   865 |      7996|       0.35       1.48|
+Info:       5000 |      578       4421 |  224   776 |      7381|       0.41       1.89|
+Info:       6000 |     1020       4979 |  442   558 |      6899|       0.43       2.32|
+Info:       7000 |     1266       5733 |  246   754 |      6372|       0.42       2.75|
+Info:       8000 |     1395       6179 |  129   446 |      5618|       0.26       3.00|
+Info:       9000 |     1485       6631 |   90   452 |      4739|       0.15       3.15|
+Info:      10000 |     1533       6885 |   48   254 |      3797|       0.12       3.27|
+Info:      11000 |     1665       7534 |  132   649 |      3023|       0.42       3.69|
+Info:      12000 |     1745       7897 |   80   363 |      2147|       0.22       3.91|
+Info:      13000 |     1788       8436 |   43   539 |      1216|       0.12       4.03|
+Info:      14000 |     1807       9180 |   19   744 |       236|       0.15       4.18|
+Info:      14252 |     1820       9362 |   13   182 |         0|       0.07       4.24|
 Info: Routing complete.
-Info: Router1 time 0.89s
-Info: Checksum: 0xb3f1cb77
+Info: Router1 time 4.24s
+Info: Checksum: 0x94306034
 
 Info: Critical path report for clock 'u_ce_pwm.clk_sys' (posedge -> posedge):
 Info:       type curr  total name
-Info:   clk-to-q  0.46  0.46 Source req_duty_DFFRE_Q_5.Q
-Info:    routing  0.98  1.44 Net req_duty[5] (8,6) -> (8,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.I0
+Info:   clk-to-q  0.46  0.46 Source task_job_id_DFFR_Q_6.Q
+Info:    routing  1.42  1.88 Net task_job_id[6] (13,21) -> (10,20)
+Info:                          Sink u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_MUX2_LUT5_O_S0_LUT4_F.I1
 Info:                          Defined in:
 Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
-Info:      logic  0.96  2.39 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.39 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (8,8) -> (8,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.45 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.45 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (8,8) -> (8,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.51 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.51 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (8,8) -> (9,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.57 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.57 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (9,8) -> (9,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.62 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.62 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (9,8) -> (9,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.68 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.68 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (9,8) -> (9,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.74 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.74 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (9,8) -> (9,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.79 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.79 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (9,8) -> (9,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.85 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.85 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT_CIN (9,8) -> (10,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.91 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  2.91 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_CIN (10,8) -> (10,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/safety_fsm.sv:38.25-38.46
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  2.96 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT.COUT
-Info:    routing  0.00  2.96 Net u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_TAIL_ALULC (10,8) -> (10,8)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_TAIL_ALULC.CIN
-Info:      logic  0.56  3.53 Source u_spi_slave.tx_rdata_q_DFFRE_Q_D_LUT4_F_I3_LUT2_F_I0_LUT4_F_I3_ALU_COUT_TAIL_ALULC.SUM
-Info:    routing  2.08  5.60 Net dl_en_LUT4_I0_F_LUT4_F_2_I1[3] (10,8) -> (5,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_I0_MUX2_LUT5_O.S0
+Info:      logic  1.10  2.98 Source u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_MUX2_LUT5_O_S0_LUT4_F.F
+Info:    routing  0.82  3.80 Net u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_MUX2_LUT5_O_S0[4] (10,20) -> (8,20)
+Info:                          Sink u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_MUX2_LUT5_O.S0
 Info:                          Defined in:
 Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
-Info:      logic  0.47  6.07 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_I0_MUX2_LUT5_O.O
-Info:    routing  1.58  7.66 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_I0[0] (5,5) -> (5,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN.I0
+Info:      logic  0.47  4.28 Source u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_MUX2_LUT5_O.O
+Info:    routing  0.94  5.21 Net u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3[2] (8,20) -> (8,20)
+Info:                          Sink u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F.I2
 Info:                          Defined in:
 Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
-Info:      logic  0.96  8.62 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.62 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT (5,5) -> (5,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  8.67 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.67 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT (5,5) -> (6,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  8.73 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.73 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (6,5) -> (6,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  8.79 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.79 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (6,5) -> (6,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  8.85 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.85 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (6,5) -> (6,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  8.90 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.90 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (6,5) -> (6,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  8.96 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  8.96 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (6,5) -> (6,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  9.02 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  9.02 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (6,5) -> (7,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  9.07 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  9.07 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT (7,5) -> (7,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:26.29-26.52
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  9.13 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN.COUT
-Info:    routing  0.00  9.13 Net u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_TAIL_ALULC (7,5) -> (7,5)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_TAIL_ALULC.CIN
-Info:      logic  0.56  9.69 Source u_spi_slave.tx_rdata_q_DFFRE_Q_5_D_LUT4_F_I3_LUT3_F_I1_ALU_I0_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_COUT_ALU_CIN_TAIL_ALULC.SUM
-Info:    routing  0.96  10.65 Net u_spi_slave.tx_rdata_q_DFFRE_Q_1_D_MUX2_LUT5_O_S0_LUT2_F_I0[1] (7,5) -> (6,4)
-Info:                          Sink u_spi_slave.tx_rdata_q_DFFRE_Q_1_D_MUX2_LUT5_O_S0_LUT2_F.I1
+Info:      logic  0.82  6.03 Source u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F.F
+Info:    routing  2.47  8.50 Net u_deadline_mon.expired_q_DFFR_Q_2_D_LUT3_F_I1[2] (8,20) -> (12,14)
+Info:                          Sink u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O_I0_MUX2_LUT5_O_I0_LUT3_F.I2
 Info:                          Defined in:
 Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
-Info:      logic  1.10  11.75 Source u_spi_slave.tx_rdata_q_DFFRE_Q_1_D_MUX2_LUT5_O_S0_LUT2_F.F
-Info:    routing  0.34  12.10 Net u_spi_slave.tx_rdata_q_DFFRE_Q_1_D_MUX2_LUT5_O_S0[4] (6,4) -> (6,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.I1
+Info:      logic  0.82  9.32 Source u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O_I0_MUX2_LUT5_O_I0_LUT3_F.F
+Info:    routing  0.00  9.32 Net u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O_I0_MUX2_LUT5_O_I0 (12,14) -> (12,14)
+Info:                          Sink u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O_I0_MUX2_LUT5_O.I0
+Info:                          Defined in:
+Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:158.41-158.66
+Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:151.9-151.11
+Info:      logic  0.15  9.47 Source u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O_I0_MUX2_LUT5_O.O
+Info:    routing  0.00  9.47 Net u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O_I0 (12,14) -> (12,14)
+Info:                          Sink u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O.I0
+Info:                          Defined in:
+Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:157.9-157.11
+Info:      logic  0.18  9.65 Source u_deadline_mon.expired_q_DFFR_Q_3_D_LUT4_F_I1_LUT4_I3_F_MUX2_LUT6_O_S0_LUT2_F_I1_LUT3_I2_F_LUT4_F_I3_LUT3_I2_F_MUX2_LUT6_O.O
+Info:    routing  2.45  12.10 Net u_deadline_mon.expired_q_DFFR_Q_2_D_LUT3_F_I0_LUT3_I2_F[2] (12,14) -> (15,8)
+Info:                          Sink u_reg_bank.task_start_o_LUT1_I0_F_MUX2_LUT5_I1_O_MUX2_LUT6_I0_O_MUX2_LUT7_O.S0
 Info:                          Defined in:
 Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
-Info:      logic  1.04  13.14 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.14 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (6,4) -> (6,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.20 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.20 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (6,4) -> (6,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.25 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.25 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (6,4) -> (6,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.31 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.31 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (6,4) -> (7,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.37 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.37 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (7,4) -> (7,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.43 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.43 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (7,4) -> (7,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.48 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.48 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (7,4) -> (7,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.54 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.54 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (7,4) -> (7,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.60 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.60 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (7,4) -> (7,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.65 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.65 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (7,4) -> (8,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.71 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.71 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (8,4) -> (8,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.77 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.77 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT_CIN (8,4) -> (8,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.82 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.82 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT_CIN (8,4) -> (8,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.88 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN_ALU_COUT.COUT
-Info:    routing  0.00  13.88 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_CIN (8,4) -> (8,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT.CIN
-Info:                          Defined in:
-Info:                               fpga/rtl/pwm.sv:43.35-43.59
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/arith_map.v:57.7-63.5
-Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_sim.v:1103.25-1103.29
-Info:      logic  0.06  13.94 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT.COUT
-Info:    routing  0.00  13.94 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_TAIL_ALULC (8,4) -> (8,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_TAIL_ALULC.CIN
-Info:      logic  0.56  14.50 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0_ALU_COUT_TAIL_ALULC.SUM
-Info:    routing  0.49  14.99 Net u_pwm.pwm_o_DFFR_Q_D_LUT1_F_I0 (8,4) -> (9,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q_D_LUT1_F.I0
+Info:      logic  0.50  12.60 Source u_reg_bank.task_start_o_LUT1_I0_F_MUX2_LUT5_I1_O_MUX2_LUT6_I0_O_MUX2_LUT7_O.O
+Info:    routing  2.16  14.76 Net dl_en_LUT3_I1_F[1] (15,8) -> (14,16)
+Info:                          Sink u_deadline_mon.valid_q_DFFRE_Q_1_D_MUX2_LUT6_O_S0_LUT2_F.I1
 Info:                          Defined in:
 Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
-Info:      logic  1.03  16.02 Source u_pwm.pwm_o_DFFR_Q_D_LUT1_F.F
-Info:    routing  0.00  16.02 Net u_pwm.pwm_o_DFFR_Q_D (9,4) -> (9,4)
-Info:                          Sink u_pwm.pwm_o_DFFR_Q.D
-Info:      setup  0.40  16.42 Source u_pwm.pwm_o_DFFR_Q.D
-Info: 9.99 ns logic, 6.43 ns routing
+Info:      logic  1.10  15.86 Source u_deadline_mon.valid_q_DFFRE_Q_1_D_MUX2_LUT6_O_S0_LUT2_F.F
+Info:    routing  1.99  17.85 Net u_deadline_mon.valid_q_DFFRE_Q_1_D_MUX2_LUT6_O_S0[6] (14,16) -> (6,19)
+Info:                          Sink u_deadline_mon.job_id_q_DFFRE_Q_13_D_MUX2_LUT7_O.S0
+Info:                          Defined in:
+Info:                               /Users/arpankailashgupta/Desktop/ChronosRT/third_party/oss-cad-suite/libexec/../share/yosys/gowin/cells_map.v:130.20-130.21
+Info:      logic  0.50  18.35 Source u_deadline_mon.job_id_q_DFFRE_Q_13_D_MUX2_LUT7_O.O
+Info:    routing  1.40  19.76 Net u_deadline_mon.job_id_q_DFFRE_Q_13_D (6,19) -> (9,20)
+Info:                          Sink u_deadline_mon.job_id_q_DFFRE_Q_13_passthrough_lut$.I3
+Info:      logic  0.62  20.38 Source u_deadline_mon.job_id_q_DFFRE_Q_13_passthrough_lut$.F
+Info:    routing  0.00  20.39 Net u_deadline_mon.job_id_q_DFFRE_Q_13$conn$D (9,20) -> (9,20)
+Info:                          Sink u_deadline_mon.job_id_q_DFFRE_Q_13.D
+Info:      setup  0.40  20.78 Source u_deadline_mon.job_id_q_DFFRE_Q_13.D
+Info: 7.12 ns logic, 13.66 ns routing
 
-Info: Max frequency for clock 'u_ce_pwm.clk_sys': 60.91 MHz (PASS at 27.00 MHz)
+Info: Max frequency for clock 'u_ce_pwm.clk_sys': 48.11 MHz (PASS at 27.00 MHz)
 
 Info: Slack histogram:
 Info:  legend: times are in ps
-Info:          * represents 2 endpoint(s)
-Info:          + represents [1,2) endpoint(s)
-Info: [ 20618,  21396) |*+
-Info: [ 21396,  22174) |*+
-Info: [ 22174,  22952) |*+
-Info: [ 22952,  23730) |+
-Info: [ 23730,  24508) |+
-Info: [ 24508,  25286) |*+
-Info: [ 25286,  26064) |*****+
-Info: [ 26064,  26842) |***+
-Info: [ 26842,  27620) |*************+
-Info: [ 27620,  28398) |*********************+
-Info: [ 28398,  29176) |***********************************+
-Info: [ 29176,  29954) |**************************+
-Info: [ 29954,  30732) |******************+
-Info: [ 30732,  31510) |**********************+
-Info: [ 31510,  32288) |*********************************+
-Info: [ 32288,  33066) |************************************************************ 
-Info: [ 33066,  33844) |**************************************************+
-Info: [ 33844,  34622) |**************************+
-Info: [ 34622,  35400) |**************************+
-Info: [ 35400,  36178) |*+
+Info:          * represents 3 endpoint(s)
+Info:          + represents [1,3) endpoint(s)
+Info: [ 16252,  17200) |*******************+
+Info: [ 17200,  18148) |************************************************************ 
+Info: [ 18148,  19096) |*****************************************+
+Info: [ 19096,  20044) |*******+
+Info: [ 20044,  20992) |*+
+Info: [ 20992,  21940) |*+
+Info: [ 21940,  22888) |***+
+Info: [ 22888,  23836) |*****+
+Info: [ 23836,  24784) |*+
+Info: [ 24784,  25732) |*****+
+Info: [ 25732,  26680) |*********************************************+
+Info: [ 26680,  27628) |***************************************************+
+Info: [ 27628,  28576) |***************************************+
+Info: [ 28576,  29524) |**************************+
+Info: [ 29524,  30472) |*****************+
+Info: [ 30472,  31420) |**************************+
+Info: [ 31420,  32368) |********************************+
+Info: [ 32368,  33316) |**********************************************+
+Info: [ 33316,  34264) |************************************+
+Info: [ 34264,  35212) |*******************************+
 
 Info: Program finished normally.

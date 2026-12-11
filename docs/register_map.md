@@ -9,7 +9,7 @@ All registers are 16-bit wide, addressed by a 7-bit byte/word index (`addr[6:0]`
 | Addr | Name | Access | Reset Value | Description |
 |---|---|---|---|---|
 | `0x00` | `CTRL_REG` | `RW` | `0x0007` | `[0]` Enable supervisor, `[1]` Watchdog enable, `[2]` Deadline monitor enable, `[3]` Force software fault (`SW_FAULT`), `[15:8]` Magic key (`0xA5`) required for `CMD_CTRL` strobes |
-| `0x04` | `CMD_CTRL` | `W1P` | `0x0000` | Write-1-pulse (requires `CTRL_REG[15:8] == 0xA5` or inline key): `[0]` Heartbeat kick (`WDT_KICK`), `[1]` Task start (`TASK_START`), `[2]` Task complete (`TASK_DONE`), `[3]` Fault latch clear (`FAULT_CLR`), `[4]` Soft FSM reset |
+| `0x04` | `CMD_CTRL` | `W1P` | `0x0000` | Write-1-pulse (requires `CTRL_REG[15:8] == 0xA5` or inline key): `[0]` Heartbeat kick (`WDT_KICK`), `[1]` Task start (`TASK_START`), `[2]` Task complete (`TASK_DONE`), `[3]` Fault latch clear (`FAULT_CLR`), `[4]` Soft FSM reset, `[7:5]` Reserved (`0`), `[15:8]` 8-bit `TASK_JOB_ID` associating release and completion events |
 | `0x08` | `TEMP_IN` | `RW` | `0x1900` | Signed Q8.8 temperature input (`0x1900` = `25.0 °C`; `0x8000` = invalid sentinel) |
 | `0x0C` | `REQ_DUTY` | `RW` | `0x0000` | Requested cooling duty from software controller (`0..1000` per-mille) |
 | `0x10` | `EFF_DUTY` | `RO` | `0x03E8` | Effective duty actually driving PWM (`1000` in `INITIALIZE`/`FAIL_SAFE`) |

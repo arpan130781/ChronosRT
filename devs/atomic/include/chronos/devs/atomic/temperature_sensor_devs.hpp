@@ -40,14 +40,16 @@ class TemperatureSensorDevs : public cadmium::Atomic<TemperatureSensorDevsState>
     cadmium::Port<FaultCommandMsg> in_fault;
     cadmium::Port<SensorSampleMsg> out_reading;
 
-    explicit TemperatureSensorDevs(const std::string& id,
+    explicit TemperatureSensorDevs(const std::string& component_id,
                                    models::SensorParameters params = models::SensorParameters{})
         : cadmium::Atomic<TemperatureSensorDevsState>(
-              id, TemperatureSensorDevsState{models::TemperatureSensor(params), false, {}}) {
+              component_id, TemperatureSensorDevsState{models::TemperatureSensor(params), false, {}}) {
         in_plant_temp = addInPort<PlantTemperatureMsg>("in_plant_temp");
         in_fault = addInPort<FaultCommandMsg>("in_fault");
         out_reading = addOutPort<SensorSampleMsg>("out_reading");
     }
+
+    [[nodiscard]] const TemperatureSensorDevsState& current_state() const noexcept { return state; }
 
     void internalTransition(TemperatureSensorDevsState& s) const override {
         s.pending_samples.clear();
@@ -63,15 +65,10 @@ class TemperatureSensorDevs : public cadmium::Atomic<TemperatureSensorDevsState>
             bool refresh_sensor = true;
             switch (f.action) {
             case FaultAction::SensorHealthy: {
-                const bool matched = s.active_disconnect_ids.contains(f.fault_id) ||
-                                     s.active_out_of_range_ids.contains(f.fault_id) ||
-                                     s.active_freeze_ids.contains(f.fault_id) ||
-                                     s.active_bias_map.contains(f.fault_id);
-                const std::uint32_t target_id = matched ? f.fault_id : 0U;
-                s.active_disconnect_ids.deactivate(target_id);
-                s.active_out_of_range_ids.deactivate(target_id);
-                s.active_freeze_ids.deactivate(target_id);
-                s.active_bias_map.remove(target_id);
+                s.active_disconnect_ids.deactivate(f.fault_id);
+                s.active_out_of_range_ids.deactivate(f.fault_id);
+                s.active_freeze_ids.deactivate(f.fault_id);
+                s.active_bias_map.remove(f.fault_id);
                 break;
             }
             case FaultAction::SensorDisconnect:

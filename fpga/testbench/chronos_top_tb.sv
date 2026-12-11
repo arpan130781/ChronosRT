@@ -58,6 +58,19 @@ module chronos_top_tb #(
 `endif
     );
 
+    logic dl_ids_unique;
+    always_comb begin
+        dl_ids_unique = 1'b1;
+        for (int i = 0; i < 8; i++) begin
+            for (int j = i + 1; j < 8; j++) begin
+                if (u_dut.u_deadline_mon.valid_q[i] && u_dut.u_deadline_mon.valid_q[j] &&
+                    (u_dut.u_deadline_mon.job_id_q[i] == u_dut.u_deadline_mon.job_id_q[j])) begin
+                    dl_ids_unique = 1'b0;
+                end
+            end
+        end
+    end
+
     safety_sva u_sva (
         .clk_sys          (clk_sys),
         .rst_n_sync       (u_dut.rst_n_sync),
@@ -71,6 +84,7 @@ module chronos_top_tb #(
         .latched_faults_i (u_dut.latched_faults),
         .clear_all_i      (u_dut.fault_clear || u_dut.soft_reset),
         .w1c_mask_i       (u_dut.w1c_mask),
+        .dl_ids_unique_i  (dl_ids_unique),
         .pwm_i            (pwm_o)
     );
 endmodule

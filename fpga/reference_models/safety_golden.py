@@ -5,7 +5,7 @@ Used by cocotb automated scoreboards for directed, boundary, and seeded random v
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 def to_s16(value: int) -> int:
@@ -88,10 +88,22 @@ class WatchdogModel:
 
 
 @dataclass
+class DeadlineSlot:
+    job_id: int
+    rel_epoch: int
+    expired: bool = False
+
+
+@dataclass
 class DeadlineMonitorModel:
-    active: bool = False
-    elapsed: int = 0
+    num_slots: int = 8
+    tick_epoch: int = 0
+    slots: list[DeadlineSlot] = field(default_factory=list)
     dl_miss: bool = False
+
+    @property
+    def active(self) -> bool:
+        return len(self.slots) > 0
 
     def step(
         self,
@@ -101,28 +113,44 @@ class DeadlineMonitorModel:
         task_start: bool,
         task_done: bool,
         dl_limit: int,
+        job_id: int = 0,
     ) -> None:
         if (not rst_n_sync) or (not dl_en):
-            self.active = False
-            self.elapsed = 0
+            self.tick_epoch = 0
+            self.slots.clear()
             self.dl_miss = False
             return
 
         self.dl_miss = False
         limit = dl_limit & 0xFFFF
-        if task_start and (not task_done):
-            self.active = True
-            self.elapsed = 0
-        elif task_done:
-            if self.active and (self.elapsed > limit):
+        jid = job_id & 0xFF
+        next_epoch = (self.tick_epoch + 1) & 0xFFFF if tick_ce else self.tick_epoch
+
+        match_idx = next((idx for idx, s in enumerate(self.slots) if s.job_id == jid), None)
+        idle_self_complete = task_start and task_done and (match_idx is None)
+
+        if task_done and (not idle_self_complete) and (match_idx is not None):
+            slot = self.slots.pop(match_idx)
+            age = (self.tick_epoch - slot.rel_epoch) & 0xFFFF
+            if slot.expired or age > limit:
                 self.dl_miss = True
-            self.active = False
-            self.elapsed = 0
-        elif self.active and tick_ce:
-            if self.elapsed >= limit:
+
+        if tick_ce:
+            for slot in self.slots:
+                age = (self.tick_epoch - slot.rel_epoch) & 0xFFFF
+                if (not slot.expired) and age >= limit:
+                    slot.expired = True
+                    self.dl_miss = True
+
+        if task_start and (not idle_self_complete):
+            if any(s.job_id == jid for s in self.slots):
                 self.dl_miss = True
+            elif len(self.slots) < self.num_slots:
+                self.slots.append(DeadlineSlot(job_id=jid, rel_epoch=next_epoch, expired=False))
             else:
-                self.elapsed += 1
+                self.dl_miss = True
+
+        self.tick_epoch = next_epoch
 
 
 @dataclass

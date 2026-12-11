@@ -1,7 +1,9 @@
 #ifndef CHRONOS_MODELS_SAFETY_SUPERVISOR_REF_HPP
 #define CHRONOS_MODELS_SAFETY_SUPERVISOR_REF_HPP
 
+#include <cstddef>
 #include <cstdint>
+#include <deque>
 
 namespace chronos::models {
 
@@ -47,9 +49,16 @@ struct SafetyInputs {
     bool heartbeat_kick = false;
     bool task_start = false;
     bool task_done = false;
+    std::uint8_t task_job_id = 0U; ///< 8-bit job identifier tying release & completion across overlaps
     bool sw_fault_inject = false;
     bool clear_faults = false;
     bool soft_reset = false;
+};
+
+struct DeadlineJobSlot {
+    std::uint8_t job_id = 0U;
+    std::int64_t release_ns = 0;
+    bool expired = false;
 };
 
 struct SafetyStatus {
@@ -76,6 +85,8 @@ struct SafetyStatus {
  */
 class SafetySupervisorRef {
   public:
+    static constexpr std::size_t kHardwareDeadlineSlots = 8U;
+
     explicit SafetySupervisorRef(SafetyConfig config = SafetyConfig{});
 
     static void validate_config(const SafetyConfig& config);
@@ -86,19 +97,37 @@ class SafetySupervisorRef {
     /// Evaluate inputs at current_time_s, updating watchdog/deadline/latch/FSM state.
     const SafetyStatus& evaluate(const SafetyInputs& inputs);
 
+    /// Exact integer-nanosecond evaluation overload eliminating floating-point boundary drift.
+    const SafetyStatus& evaluate_at_ns(std::int64_t current_time_ns, const SafetyInputs& inputs);
+
     /// Time of next deterministic internal timeout (e.g. watchdog or deadline expiration), or +inf.
     [[nodiscard]] double next_timeout_time_s() const noexcept;
+    [[nodiscard]] std::int64_t next_timeout_ns() const noexcept;
 
     [[nodiscard]] const SafetyConfig& config() const noexcept { return config_; }
     [[nodiscard]] const SafetyStatus& status() const noexcept { return status_; }
+    [[nodiscard]] std::size_t active_deadline_slots() const noexcept {
+        return active_task_slots_.size();
+    }
+    [[nodiscard]] std::size_t expired_deadline_slots() const noexcept;
+    [[nodiscard]] std::uint64_t unmatched_completion_count() const noexcept {
+        return unmatched_done_count_;
+    }
+    [[nodiscard]] std::uint64_t id_collision_count() const noexcept {
+        return id_collision_count_;
+    }
 
   private:
     SafetyConfig config_;
     SafetyStatus status_;
-    double init_start_time_s_ = 0.0;
-    double last_heartbeat_time_s_ = 0.0;
-    bool task_active_ = false;
-    double task_start_time_s_ = 0.0;
+    std::int64_t wdt_timeout_ns_ = 0;
+    std::int64_t dl_limit_ns_ = 0;
+    std::int64_t init_settle_ns_ = 0;
+    std::int64_t init_start_ns_ = 0;
+    std::int64_t last_heartbeat_ns_ = 0;
+    std::deque<DeadlineJobSlot> active_task_slots_{};
+    std::uint64_t unmatched_done_count_ = 0U;
+    std::uint64_t id_collision_count_ = 0U;
     bool prev_wdt_expired_ = false;
     bool prev_override_active_ = false;
 };

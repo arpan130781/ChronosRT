@@ -21,7 +21,8 @@ def test_e20_e21_cosim_outputs() -> None:
     assert summary["e20_cycle_accurate_mismatches"] == 0
     assert summary["e20_hybrid_eq_ratio"] == 1.0
     assert summary["e20_closed_loop_mismatches"] == 0
-    assert summary["e20_closed_loop_max_temp_diff_c"] < 1e-6
+    # Causal Hybrid RTL bus completion (~12-20 us) produces O(4e-5 C) vs zero-delay Abstract DEVS.
+    assert summary["e20_closed_loop_max_temp_diff_c"] < 1e-4
     assert summary["e20_cycle_accurate_max_alignment_err_ns"] <= 1000
     assert summary["e21_max_mmio_alignment_err_ns"] <= 1000
 

@@ -2,6 +2,7 @@
 #define CHRONOS_COSIM_VIRTUAL_TIME_SYNC_HPP
 
 #include <cstdint>
+#include <optional>
 
 namespace chronos::cosim {
 
@@ -48,25 +49,35 @@ class VirtualTimeSync {
     [[nodiscard]] std::uint64_t cycles_for_ns(std::int64_t t_ns) const;
 
     /// Integer nanosecond timestamp (floored) for RTL cycle k.
-    [[nodiscard]] std::int64_t ns_for_cycles(std::uint64_t cycles) const noexcept;
+    /// Throws std::overflow_error if result exceeds signed 64-bit nanosecond range.
+    [[nodiscard]] std::int64_t ns_for_cycles(std::uint64_t cycles) const;
 
     /// Nominal RTL tick period in nanoseconds (tick_ce_div / clk_freq_hz).
     [[nodiscard]] std::int64_t tick_period_ns() const noexcept;
 
-    /// Nominal clock period in nanoseconds (floored if non-integer).
+    /// Nominal clock period in nanoseconds.
     [[nodiscard]] double clk_period_ns_exact() const noexcept;
 
-    /// Convert real duration seconds into rounded integer RTL ticks (clamped >= 1 if > 0).
-    [[nodiscard]] std::uint16_t seconds_to_ticks(double duration_s) const;
+    /// Convert real duration seconds into exact integer RTL ticks; throws std::out_of_range
+    /// if the duration overflows 16-bit ticks or rounds below 1 tick (unless allow_zero).
+    [[nodiscard]] std::uint16_t seconds_to_ticks(double duration_s, bool allow_zero = false) const;
 
-    /// Advance internal virtual timestamp target monotonically and return cycles required to reach it.
-    [[nodiscard]] std::uint64_t plan_cycles_to_ns(std::int64_t target_ns);
+    /// Non-throwing tick range check returning an empty optional if unrepresentable.
+    [[nodiscard]] std::optional<std::uint16_t> try_seconds_to_ticks(
+        double duration_s, bool allow_zero = false) const noexcept;
 
-    /// Record execution of `executed_cycles` RTL clock edges without altering target virtual_time_ns.
-    void record_rtl_cycles(std::uint64_t executed_cycles) noexcept;
+    [[nodiscard]] double min_representable_timeout_s(bool allow_zero = false) const noexcept;
+    [[nodiscard]] double max_representable_timeout_s() const noexcept;
 
-    /// Record event arrival at `event_time_ns` and measure RTL-vs-virtual alignment error.
-    void commit_cycles(std::uint64_t executed_cycles, std::int64_t event_time_ns) noexcept;
+    /// Return cycles needed from current RTL clock to reach >= target_ns (0 if already past).
+    [[nodiscard]] std::uint64_t plan_cycles_to_ns(std::int64_t target_ns) const;
+
+    /// Advance RTL clock count after stepping hardware edges.
+    void record_rtl_cycles(std::uint64_t executed_cycles);
+
+    /// Commit completed transaction: sets virtual_time_ns = rtl_time_ns = ns_for_cycles(total_cycles)
+    /// so RTL outputs are never observable prior to their completion cycle timestamp.
+    void commit_transaction(std::int64_t arrival_time_ns);
 
     [[nodiscard]] const TimeSyncConfig& config() const noexcept { return config_; }
     [[nodiscard]] const TimeSyncStats& stats() const noexcept { return stats_; }

@@ -82,9 +82,9 @@ class CommunicationNetworkDevs : public cadmium::Atomic<CommunicationNetworkDevs
     cadmium::Port<FaultCommandMsg> in_fault;
     cadmium::Port<MsgT> out_msg;
 
-    explicit CommunicationNetworkDevs(const std::string& id, NetworkConfig cfg = NetworkConfig{})
+    explicit CommunicationNetworkDevs(const std::string& component_id, NetworkConfig cfg = NetworkConfig{})
         : cadmium::Atomic<CommunicationNetworkDevsState<MsgT>>(
-              id,
+              component_id,
               CommunicationNetworkDevsState<MsgT>{
                   cfg, 0, 0, false, 1U, 0U, 0U, std::mt19937_64{cfg.seed}, {}}) {
         if (cfg.base_delay_ns < 0 || cfg.max_jitter_ns < 0) {
@@ -124,15 +124,10 @@ class CommunicationNetworkDevs : public cadmium::Atomic<CommunicationNetworkDevs
             if (f.action == FaultAction::NetworkDropAll) {
                 s.active_drop_ids.activate(f.fault_id);
             } else if (f.action == FaultAction::NetworkRestore) {
-                const bool matched = s.active_drop_ids.contains(f.fault_id) ||
-                                     s.active_extra_delay_ns.contains(f.fault_id) ||
-                                     s.active_jitter_ns.contains(f.fault_id) ||
-                                     s.active_drop_prob.contains(f.fault_id);
-                const std::uint32_t target_id = matched ? f.fault_id : 0U;
-                s.active_drop_ids.deactivate(target_id);
-                s.active_extra_delay_ns.remove(target_id);
-                s.active_jitter_ns.remove(target_id);
-                s.active_drop_prob.remove(target_id);
+                s.active_drop_ids.deactivate(f.fault_id);
+                s.active_extra_delay_ns.remove(f.fault_id);
+                s.active_jitter_ns.remove(f.fault_id);
+                s.active_drop_prob.remove(f.fault_id);
             } else if (f.action == FaultAction::NetworkExtraDelayNs) {
                 s.active_extra_delay_ns.set(f.fault_id, std::max(0.0, f.param));
             } else if (f.action == FaultAction::NetworkJitterNs) {

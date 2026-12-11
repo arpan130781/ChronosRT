@@ -43,11 +43,11 @@ class LiveControlDevs : public cadmium::Atomic<LiveControlDevsState> {
     cadmium::Port<FaultCommandMsg> out_safety_fault;
     cadmium::Port<ThermalDisturbanceMsg> out_plant_disturbance;
 
-    LiveControlDevs(const std::string& id,
+    LiveControlDevs(const std::string& component_id,
                     std::shared_ptr<LiveCommandMailbox> mailbox,
                     core::SimTimeNs poll_period_ns = core::ms_to_ns(50))
         : cadmium::Atomic<LiveControlDevsState>(
-              id,
+              component_id,
               LiveControlDevsState{0,
                                    std::max<core::SimTimeNs>(core::ms_to_ns(1), poll_period_ns),
                                    std::move(mailbox),

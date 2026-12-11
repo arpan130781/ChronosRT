@@ -43,9 +43,9 @@ class FaultInjectorDevs : public cadmium::Atomic<FaultInjectorDevsState> {
     cadmium::Port<FaultCommandMsg> out_safety_fault;
     cadmium::Port<ThermalDisturbanceMsg> out_plant_disturbance;
 
-    FaultInjectorDevs(const std::string& id, std::vector<ScheduledFaultItem> items = {})
+    FaultInjectorDevs(const std::string& component_id, std::vector<ScheduledFaultItem> items = {})
         : cadmium::Atomic<FaultInjectorDevsState>(
-              id, FaultInjectorDevsState{0, 0U, std::move(items)}) {
+              component_id, FaultInjectorDevsState{0, 0U, std::move(items)}) {
         std::stable_sort(state.schedule.begin(),
                          state.schedule.end(),
                          [](const ScheduledFaultItem& a, const ScheduledFaultItem& b) {

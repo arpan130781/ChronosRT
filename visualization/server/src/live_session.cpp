@@ -420,12 +420,11 @@ void LiveSimulationSession::simulation_worker() {
             last_published_sim_t = t_last;
             const auto& plant_st = sys->plant_loop->plant->current_state().plant.state();
             const auto& ctrl_st = sys->control_safety->controller->current_state();
-            const auto& net_st = sys->sensor_network->current_state();
 
             LiveTelemetrySnapshot snap;
             snap.sim_time_s = t_last;
-            const double extra_cpu_ms =
-                static_cast<double>(ctrl_st.compute_delay_ns) * 1.0e-6;
+            const core::SimTimeNs overload_ns = sys->controller_overload_ns();
+            const double extra_cpu_ms = static_cast<double>(overload_ns) * 1.0e-6;
             // Baseline 6-task thermal workload utilization is 38.0% over 50 ms frame (Section 15)
             snap.cpu_load_ms = 19.0 + extra_cpu_ms;
             snap.cpu_util_pct = (snap.cpu_load_ms / 50.0) * 100.0;
@@ -438,12 +437,21 @@ void LiveSimulationSession::simulation_worker() {
             snap.req_duty = ctrl_st.pending_cmd.duty_norm;
             snap.eff_duty = safety_st.effective_duty_norm;
 
-            if (ctrl_st.frozen_fault) {
+            const bool dl_fault = sys->control_safety->scheduler
+                                      ? sys->control_safety->scheduler->current_state().deadline_miss_fault
+                                      : ctrl_st.deadline_miss_fault;
+            const bool hb_sup = sys->control_safety->scheduler
+                                    ? sys->control_safety->scheduler->current_state().suppress_heartbeat_fault
+                                    : ctrl_st.suppress_heartbeat_fault;
+            const bool ctrl_frozen = sys->control_safety->scheduler
+                                         ? sys->control_safety->scheduler->current_state().frozen_fault
+                                         : ctrl_st.frozen_fault;
+
+            if (ctrl_frozen) {
                 snap.controller_state = "Frozen";
-            } else if (ctrl_st.deadline_miss_fault ||
-                       ctrl_st.compute_delay_ns > ctrl_st.deadline_limit_ns) {
+            } else if (dl_fault || overload_ns > ctrl_st.deadline_limit_ns) {
                 snap.controller_state = "DeadlineOverrun";
-            } else if (ctrl_st.suppress_heartbeat_fault) {
+            } else if (hb_sup) {
                 snap.controller_state = "HB_Suppressed";
             } else {
                 snap.controller_state = "Normal";
@@ -455,12 +463,12 @@ void LiveSimulationSession::simulation_worker() {
             snap.fault_flags = safety_st.latched_faults;
             snap.fault_names = decode_fault_names(safety_st.latched_faults);
 
-            snap.net_latency_ms =
-                static_cast<double>(net_st.cfg.base_delay_ns + net_st.extra_delay_ns) * 1.0e-6;
-            snap.net_jitter_ms = static_cast<double>(net_st.cfg.max_jitter_ns) * 1.0e-6;
-            snap.packet_loss = net_st.drop_all_fault ? 1.0 : net_st.cfg.drop_probability;
-            snap.delivered_packets = net_st.delivered_count;
-            snap.dropped_packets = net_st.dropped_count;
+            const core::SimTimeNs elapsed_ns = core::seconds_to_ns(std::max(0.0, t_last));
+            snap.net_latency_ms = sys->network_latency_ms(elapsed_ns);
+            snap.net_jitter_ms = sys->network_jitter_ms(elapsed_ns);
+            snap.packet_loss = sys->network_drop_probability();
+            snap.delivered_packets = sys->network_delivered_count();
+            snap.dropped_packets = sys->network_dropped_count();
 
             auto notes = mailbox_->take_notes();
             if (state_changed) {

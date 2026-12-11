@@ -2,6 +2,7 @@
 #define CHRONOS_DEVS_MESSAGES_HPP
 
 #include "chronos/models/safety_supervisor_ref.hpp"
+#include "chronos/realtime/task_types.hpp"
 
 #include <cstdint>
 #include <ostream>
@@ -54,7 +55,26 @@ struct HeartbeatMsg {
     std::uint64_t sequence = 0U;
     bool task_start = false;
     bool task_done = false;
+    bool heartbeat_kick = true;
+    std::uint64_t event_order = 0U;
 };
+
+struct TaskLifecycleMsg {
+    std::int64_t time_ns = 0;
+    std::uint32_t task_id = 0U;
+    std::string task_name;
+    std::uint64_t job_seq = 0U;
+    realtime::TaskEventKind kind = realtime::TaskEventKind::TaskRelease;
+    std::int64_t absolute_deadline_ns = 0;
+    std::int64_t response_time_ns = 0;
+    bool deadline_missed = false;
+};
+
+inline std::ostream& operator<<(std::ostream& os, const TaskLifecycleMsg& m) {
+    return os << "TaskEvent(t_ns=" << m.time_ns << ",tid=" << m.task_id
+              << ",kind=" << static_cast<int>(m.kind)
+              << ",miss=" << (m.deadline_missed ? 1 : 0) << ")";
+}
 
 inline std::ostream& operator<<(std::ostream& os, const HeartbeatMsg& m) {
     return os << "Heartbeat(t_ns=" << m.time_ns << ",seq=" << m.sequence
