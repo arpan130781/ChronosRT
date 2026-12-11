@@ -31,7 +31,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build & Verilator tools (Ubuntu)
         if: runner.os == 'Linux'
@@ -44,44 +44,82 @@ jobs:
         run: |
           brew install ninja nlohmann-json verilator libomp gcc
 
-      - name: Configure, build, and test (dev preset, mandatory Verilator + -Werror)
+      - name: Print toolchain & Verilator versions
+        run: |
+          cmake --version
+          ninja --version
+          ${{ matrix.cxx }} --version | head -n 2
+          verilator --version
+
+      - name: Clean & configure (dev, mandatory Verilator + -Werror)
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
         run: |
+          rm -rf build/ci-dev
           cmake -S . -B build/ci-dev -G Ninja \
             -DCMAKE_C_COMPILER=${{ matrix.cc }} \
             -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
             -DCMAKE_BUILD_TYPE=Debug \
-            -DCHRONOS_ENABLE_TESTS=ON \
+            -DCHRONOS_BUILD_TESTS=ON \
             -DCHRONOS_WARNINGS_AS_ERRORS=ON \
             -DCHRONOS_REQUIRE_VERILATOR=ON
-          cmake --build build/ci-dev -j
-          ctest --test-dir build/ci-dev --output-on-failure
 
-      - name: Configure, build, and test (ASan + UBSan preset, mandatory Verilator)
+      - name: Build (dev, mandatory Verilator + -Werror)
+        run: cmake --build build/ci-dev -j
+
+      - name: Verify VCD trace generation in Vtop_cycle and Vtop_hybrid
+        run: |
+          grep -q "set(Vtop_cycle_TRACE_VCD 1)" \
+            build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_cycle.dir/Vtop_cycle.dir/Vtop_cycle.cmake
+          grep -q "set(Vtop_hybrid_TRACE_VCD 1)" \
+            build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_hybrid.dir/Vtop_hybrid.dir/Vtop_hybrid.cmake
+          grep -q "chronos_vtop_cycle.dir/.*verilated_vcd_c.cpp" build/ci-dev/build.ninja
+          grep -q "chronos_vtop_hybrid.dir/.*verilated_vcd_c.cpp" build/ci-dev/build.ninja
+          if compgen -G "build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_cycle.dir/Vtop_cycle.dir/*Trace*.cpp" > /dev/null; then
+            ls -la build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_cycle.dir/Vtop_cycle.dir/*Trace*.cpp
+          else
+            ls -la build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_cycle.dir/Vtop_cycle.dir/*Rtmd*.cpp
+          fi
+          if compgen -G "build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_hybrid.dir/Vtop_hybrid.dir/*Trace*.cpp" > /dev/null; then
+            ls -la build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_hybrid.dir/Vtop_hybrid.dir/*Trace*.cpp
+          else
+            ls -la build/ci-dev/cosimulation/CMakeFiles/chronos_vtop_hybrid.dir/Vtop_hybrid.dir/*Rtmd*.cpp
+          fi
+
+      - name: Test (dev CTest suite)
+        run: ctest --test-dir build/ci-dev --output-on-failure
+
+      - name: Clean & configure (ASan + UBSan, mandatory Verilator)
         if: matrix.run_asan
         env:
           CC: ${{ matrix.cc }}
           CXX: ${{ matrix.cxx }}
         run: |
+          rm -rf build/ci-asan
           cmake -S . -B build/ci-asan -G Ninja \
             -DCMAKE_C_COMPILER=${{ matrix.cc }} \
             -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCHRONOS_ENABLE_TESTS=ON \
+            -DCHRONOS_BUILD_TESTS=ON \
             -DCHRONOS_WARNINGS_AS_ERRORS=ON \
             -DCHRONOS_ENABLE_SANITIZERS=ON \
             -DCHRONOS_REQUIRE_VERILATOR=ON
-          cmake --build build/ci-asan -j
-          ctest --test-dir build/ci-asan --output-on-failure
+
+      - name: Build (ASan + UBSan)
+        if: matrix.run_asan
+        run: cmake --build build/ci-asan -j
+
+      - name: Test (ASan + UBSan CTest suite)
+        if: matrix.run_asan
+        run: ctest --test-dir build/ci-asan --output-on-failure
 
   rtl-lint-and-cocotb:
     name: RTL Lint & cocotb Verification
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install pinned OSS CAD Suite (20261209)
         run: |
@@ -94,6 +132,7 @@ jobs:
       - name: Verilator strict RTL lint (-Wall --assert)
         run: |
           source third_party/oss-cad-suite/environment
+          verilator --version
           verilator --lint-only -Wall --assert -Ifpga/rtl \
             fpga/rtl/reset_sync.sv \
             fpga/rtl/clock_enable.sv \
@@ -115,13 +154,13 @@ jobs:
           third_party/oss-cad-suite/bin/tabbypy3 fpga/testbench/run_rtl_tests.py
 
       - name: Upload generated RTL waveforms
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rtl-waveforms
           path: results/waveforms/
 
       - name: Upload RTL metrics JSON (E16-E18)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rtl-metrics
           path: results/raw/e16_e18_rtl_metrics.json
@@ -131,7 +170,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install pinned OSS CAD Suite (20261209)
         run: |
@@ -147,7 +186,7 @@ jobs:
           test -s results/synthesis_reports/top_tangnano9k_timing.json
 
       - name: Upload Tang Nano 9K synthesis & timing reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fpga-synthesis-reports
           path: results/synthesis_reports/
@@ -158,15 +197,15 @@ jobs:
     needs: [ rtl-lint-and-cocotb, fpga-synthesis ]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Download RTL waveforms and synthesis reports
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: '*'
           merge-multiple: false
@@ -183,13 +222,22 @@ jobs:
           test -s results/synthesis_reports/top_tangnano9k_timing.json
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build nlohmann-json3-dev verilator libomp-dev
+          cmake --version
+          g++ --version | head -n 1
+          verilator --version
           python -m venv .venv
           .venv/bin/pip install "numpy==2.2.3" "scipy==1.15.2" "pandas==2.2.3" "matplotlib==3.10.1" "pytest==8.3.5"
 
-      - name: Build experiments (mandatory Verilator) & verify E01-E34 + provenance tables
+      - name: Clean & configure experiment suite (dev, mandatory Verilator + -Werror)
         run: |
+          rm -rf build/dev
           cmake --preset dev -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON
-          cmake --build --preset dev -j
+
+      - name: Build experiment & simulator executables
+        run: cmake --build --preset dev -j
+
+      - name: Run E01-E34 experiments & provenance generation
+        run: |
           ./build/dev/experiments/thermal/chronos_exp_thermal --config configs/baseline/thermal_default.json --output-dir results/raw
           ./build/dev/experiments/control/chronos_exp_control --output-dir results/raw
           ./build/dev/experiments/scheduling/chronos_exp_scheduling --output-dir results/raw
@@ -203,17 +251,19 @@ jobs:
           ./build/dev/experiments/scalability/chronos_exp_scalability --output-dir results/raw
           ./build/dev/experiments/integrated/chronos_exp_integrated --output-dir results/raw
           bash scripts/generate_reports.sh
-          .venv/bin/python -m pytest tests/unit/ -v
+
+      - name: Run Python artifact & provenance verification tests
+        run: .venv/bin/python -m pytest tests/unit/ -v
 
   java-client-and-javafx:
     name: Java TCP Client & JavaFX Build + Live Integration Test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -222,11 +272,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build nlohmann-json3-dev verilator libomp-dev
+          verilator --version
+
+      - name: Clean & configure chronos_live_server
+        run: |
+          rm -rf build/dev
+          cmake --preset dev -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON
 
       - name: Build chronos_live_server and Java/JavaFX client
         run: |
-          cmake --preset dev -DCHRONOS_REQUIRE_VERILATOR=ON -DCHRONOS_WARNINGS_AS_ERRORS=ON
-          cmake --build --preset dev --target chronos_live_server
+          cmake --build --preset dev --target chronos_live_server -j
           bash visualization/javafx/build_javafx.sh
 
       - name: Run Java standalone JSON & live loopback TCP test

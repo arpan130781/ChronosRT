@@ -32,6 +32,7 @@ class VerilatorSafetyBridge::Backend {
   public:
     virtual ~Backend() = default;
     virtual void init_trace(const std::string& path) = 0;
+    virtual void close_trace() = 0;
     virtual void set_rst_n(std::uint8_t v) = 0;
     virtual void set_spi(std::uint8_t cs_n, std::uint8_t sclk, std::uint8_t mosi) = 0;
     virtual void set_mmio(std::uint8_t wr_en, std::uint8_t rd_en, std::uint8_t addr, std::uint16_t wdata) = 0;
@@ -127,15 +128,20 @@ class TypedBackend final : public VerilatorSafetyBridge::Backend {
         time_ps_ += half_period_ps;
     }
 
+    void close_trace() override {
+        if (trace_) {
+            trace_->flush();
+            trace_->close();
+            trace_.reset();
+        }
+    }
+
     void finalize() override {
         if (finalized_) {
             return;
         }
         finalized_ = true;
-        if (trace_) {
-            trace_->close();
-            trace_.reset();
-        }
+        close_trace();
         if (dut_) {
             dut_->final();
         }
@@ -190,6 +196,12 @@ VerilatorSafetyBridge::VerilatorSafetyBridge(CoSimConfig cfg)
 VerilatorSafetyBridge::~VerilatorSafetyBridge() = default;
 VerilatorSafetyBridge::VerilatorSafetyBridge(VerilatorSafetyBridge&&) noexcept = default;
 VerilatorSafetyBridge& VerilatorSafetyBridge::operator=(VerilatorSafetyBridge&&) noexcept = default;
+
+void VerilatorSafetyBridge::close_trace() {
+    if (backend_) {
+        backend_->close_trace();
+    }
+}
 
 std::uint32_t VerilatorSafetyBridge::current_pin_sig() const noexcept {
     const BusSignals outs = backend_->outputs();

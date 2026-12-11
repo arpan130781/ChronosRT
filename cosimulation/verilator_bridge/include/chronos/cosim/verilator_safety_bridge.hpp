@@ -74,6 +74,9 @@ class VerilatorSafetyBridge {
     /// Step exactly `cycles` full clk_sys cycles without skipping.
     void step_cycles(std::uint64_t cycles);
 
+    /// Flush and close the active VCD trace file (safe to call if tracing is disabled).
+    void close_trace();
+
     /// Write a 16-bit register via configured bus (1 cycle in MMIO, 24-bit Mode-0 frame in SPI).
     void write_reg(std::uint8_t addr, std::uint16_t data);
 

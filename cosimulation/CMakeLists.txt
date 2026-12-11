@@ -63,6 +63,17 @@ if(verilator_FOUND)
         "${CMAKE_SOURCE_DIR}/fpga/rtl/top.sv"
     )
 
+    set(_chronos_verilator_trace_arg TRACE)
+    if(EXISTS "${VERILATOR_ROOT}/verilator-config.cmake")
+        file(READ "${VERILATOR_ROOT}/verilator-config.cmake" _verilator_cmake_cfg)
+        if(_verilator_cmake_cfg MATCHES "VERILATE_TRACE_VCD")
+            set(_chronos_verilator_trace_arg TRACE_VCD)
+        endif()
+    elseif(DEFINED verilator_VERSION AND verilator_VERSION VERSION_GREATER_EQUAL "5.036")
+        set(_chronos_verilator_trace_arg TRACE_VCD)
+    endif()
+    message(STATUS "  Verilator trace   : ${_chronos_verilator_trace_arg}")
+
     add_library(chronos_vtop_cycle STATIC)
     target_compile_features(chronos_vtop_cycle PRIVATE cxx_std_17)
     if(CHRONOS_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -71,7 +82,7 @@ if(verilator_FOUND)
     endif()
     verilate(chronos_vtop_cycle
         PREFIX Vtop_cycle
-        TRACE_VCD
+        ${_chronos_verilator_trace_arg}
         TOP_MODULE top
         INCLUDE_DIRS "${CMAKE_SOURCE_DIR}/fpga/rtl"
         VERILATOR_ARGS
@@ -93,7 +104,7 @@ if(verilator_FOUND)
     endif()
     verilate(chronos_vtop_hybrid
         PREFIX Vtop_hybrid
-        TRACE_VCD
+        ${_chronos_verilator_trace_arg}
         TOP_MODULE top
         INCLUDE_DIRS "${CMAKE_SOURCE_DIR}/fpga/rtl"
         VERILATOR_ARGS

@@ -10,6 +10,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <vector>
 
 namespace cosim = chronos::cosim;
@@ -808,4 +811,60 @@ TEST_CASE("SafetySupervisorRtlDevs publishes autonomous WDT and deadline transit
     }
     REQUIRE(failsafe_t >= core::ms_to_ns(2));
     REQUIRE(failsafe_t < core::ms_to_ns(6));
+}
+
+TEST_CASE("VerilatorSafetyBridge emits valid non-empty VCD traces in cycle and hybrid modes",
+          "[cosim][vcd]") {
+    namespace fs = std::filesystem;
+
+    for (const cosim::CoSimMode mode :
+         {cosim::CoSimMode::CycleAccurate, cosim::CoSimMode::HybridScaledClock}) {
+        const std::string tag = (mode == cosim::CoSimMode::CycleAccurate) ? "cycle" : "hybrid";
+        const fs::path vcd_path = fs::temp_directory_path() / ("chronos_smoke_" + tag + ".vcd");
+        std::error_code ec;
+        fs::remove(vcd_path, ec);
+
+        cosim::CoSimConfig cfg;
+        cfg.mode = mode;
+        cfg.bus_mode = cosim::CoSimBusMode::MmioDirect;
+        cfg.vcd_trace_path = vcd_path.string();
+        cfg.safety_config.initialize_settle_s = 0.0;
+        cfg.safety_config.watchdog_timeout_s = 0.010;
+        cfg.safety_config.deadline_limit_s = 0.010;
+
+        cosim::VerilatorSafetyBridge bridge(cfg);
+        models::SafetyInputs in{};
+        in.temp_q8_8 = 0x1C00; // 28.0 degC
+        in.sensor_valid = true;
+        in.requested_duty_per_mille = 320U;
+        in.heartbeat_kick = true;
+        const auto s1 = bridge.evaluate_at_ns(core::ms_to_ns(1), in);
+        REQUIRE(s1.state == models::SafetyState::Normal);
+        REQUIRE(s1.effective_duty_per_mille == 320U);
+
+        in.heartbeat_kick = false;
+        in.requested_duty_per_mille = 410U;
+        const auto s2 = bridge.evaluate_at_ns(core::ms_to_ns(2), in);
+        REQUIRE(s2.state == models::SafetyState::Normal);
+        REQUIRE(s2.effective_duty_per_mille == 410U);
+
+        bridge.close_trace();
+
+        REQUIRE(fs::exists(vcd_path));
+        REQUIRE(fs::file_size(vcd_path) > 100U);
+
+        std::ifstream ifs(vcd_path);
+        REQUIRE(ifs.good());
+        std::ostringstream oss;
+        oss << ifs.rdbuf();
+        const std::string content = oss.str();
+
+        REQUIRE(content.find("$timescale") != std::string::npos);
+        REQUIRE(content.find("$var") != std::string::npos);
+        REQUIRE(content.find("$enddefinitions") != std::string::npos);
+        REQUIRE(content.find("#0") != std::string::npos);
+        REQUIRE(content.find("\n#") != std::string::npos);
+
+        fs::remove(vcd_path, ec);
+    }
 }
