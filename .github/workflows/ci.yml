@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install build & Verilator tools (Ubuntu)
-        if: runner.os == 'Ubuntu'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build clang g++ nlohmann-json3-dev verilator libomp-dev
@@ -120,6 +120,12 @@ jobs:
           name: rtl-waveforms
           path: results/waveforms/
 
+      - name: Upload RTL metrics JSON (E16-E18)
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl-metrics
+          path: results/raw/e16_e18_rtl_metrics.json
+
   fpga-synthesis:
     name: FPGA Synthesis, PNR & STA (Tang Nano 9K)
     runs-on: ubuntu-latest
@@ -168,10 +174,12 @@ jobs:
 
       - name: Restore mandatory waveforms & synthesis artifacts and install pinned Python deps
         run: |
-          mkdir -p results/waveforms results/synthesis_reports
+          mkdir -p results/raw results/waveforms results/synthesis_reports
           cp -r /tmp/ci-artifacts/rtl-waveforms/* results/waveforms/
+          cp -r /tmp/ci-artifacts/rtl-metrics/* results/raw/
           cp -r /tmp/ci-artifacts/fpga-synthesis-reports/* results/synthesis_reports/
           test -s results/waveforms/e16_watchdog.vcd
+          test -s results/raw/e16_e18_rtl_metrics.json
           test -s results/synthesis_reports/top_tangnano9k_timing.json
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build nlohmann-json3-dev verilator libomp-dev
@@ -188,6 +196,9 @@ jobs:
           ./build/dev/experiments/communication/chronos_exp_network --output-dir results/raw
           ./build/dev/experiments/cosimulation/chronos_exp_cosimulation
           ./build/dev/experiments/fault_tolerance/chronos_exp_faults
+          if [ -x ./build/dev/devs/chronos_rt_cadmium_eval ]; then
+            ./build/dev/devs/chronos_rt_cadmium_eval --output results/raw/e22_rt_cadmium_probe.json --duration 1.0
+          fi
           ./build/dev/experiments/realtime/chronos_exp_realtime --output-dir results/raw
           ./build/dev/experiments/scalability/chronos_exp_scalability --output-dir results/raw
           ./build/dev/experiments/integrated/chronos_exp_integrated --output-dir results/raw
